@@ -208,7 +208,18 @@ class Tracker:
         """
         Validate a localization update.
         """
-
+        if (
+            self._config.strict_jump_filter
+            and self._hop_distance is not None
+        ):
+            hops = self._hop_distance(
+                previous.node.id,
+                current.node.id,
+            )
+            return (
+                hops is not None
+                and hops <= self._config.max_tag_skip_hops
+            )
         # Different floors are always accepted.
         # The navigation engine will decide
         # whether this makes sense.

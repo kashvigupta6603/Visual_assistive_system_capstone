@@ -38,6 +38,11 @@ class NavigationConfig:
     # A tag within this many graph hops of the current node is a plausible
     # next/skipped tag and is accepted immediately.
     max_tag_skip_hops: int = 2
+        # Strict mode: a tag is accepted at once ONLY if it is within
+    # max_tag_skip_hops graph hops of the current node. Anything else
+    # (other floor, near in metres but far in the graph) needs
+    # jump_confirmations sightings in a row.
+    strict_jump_filter: bool = True
 
     # Pose freshness (seconds since the last real tag observation).
     #   age <= pose_fresh_seconds  -> FRESH  (guidance allowed)
