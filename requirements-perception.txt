@@ -1,0 +1,14 @@
+# Perception module requirements (CPU laptop or GPU server).
+#
+# 1) Install torch FIRST.
+#    CPU only (small download):  pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+#    NVIDIA GPU:                  see https://pytorch.org/get-started/locally/
+# 2) then:  pip install -r requirements-perception.txt
+numpy>=1.26,<3
+opencv-contrib-python>=4.8,<5        # <5: face recognition (cv2.face) breaks on OpenCV 5.x
+ultralytics>=8.3                     # YOLOv8n (put yolov8n.pt in the project root)
+easyocr==1.7.2                       # text reading (downloads its models on first use)
+timm>=1.0                            # needed by MiDaS
+pillow
+# optional
+# transformers>=4.40                 # only for the optional CLIP check (PERCEPTION_USE_CLIP=1)

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Perception Test Console</title>
+<style>
+:root{--paper:#f4f6f9;--panel:#fff;--ink:#0b2239;--muted:#4d6076;--line:#c9d3de;--sign:#ffc933;--ok:#0b7a3b;--warn:#9a5b00;--bad:#b3261e;--info:#1e5fa8;
+ --font:"Atkinson Hyperlegible","Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--paper:#0c1623;--panel:#142235;--ink:#eaf1f8;--muted:#9db0c4;--line:#2b3f57;--ok:#5fd18b;--warn:#f0b35a;--bad:#ff8a80;--info:#7cb7ff}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--font);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+:focus-visible{outline:3px solid var(--info);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 16px;border-bottom:2px solid var(--ink)}
+h1{font-size:1.1rem;margin:0 auto 0 0}h2{font-size:1rem;margin:0 0 8px}
+.chip{border:2px solid var(--line);border-radius:999px;padding:1px 12px;font-size:.88rem;background:var(--panel)}
+.chip[data-t=ok]{border-color:var(--ok)}.chip[data-t=warn]{border-color:var(--warn)}.chip[data-t=bad]{border-color:var(--bad)}
+.fake{background:var(--bad);color:#fff;text-align:center;font-weight:700;padding:6px}
+main{display:grid;gap:14px;padding:14px;max-width:1240px;margin:0 auto;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+section{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:12px 14px}
+.col{display:grid;gap:14px;align-content:start}
+.stage{position:relative;background:#000;border-radius:8px;overflow:hidden;aspect-ratio:4/3}
+.stage video,.stage canvas,.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.ph{position:absolute;inset:0;display:grid;place-items:center;color:#cfd8e3;text-align:center;padding:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.btn{min-height:48px;padding:0 16px;border:2px solid var(--ink);border-radius:8px;background:var(--panel);font:inherit;font-weight:700;color:inherit;cursor:pointer}
+.btn:hover{background:var(--ink);color:var(--paper)}.btn.primary{background:var(--ink);color:var(--paper)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn[aria-pressed=true]{background:var(--info);color:#fff;border-color:var(--info)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+li.det{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.band{border-radius:4px;padding:0 8px;font-size:.82rem;font-weight:700;color:#fff}
+.band.vc{background:var(--bad)}.band.c{background:var(--warn)}.band.f{background:var(--ok)}.band.u{background:var(--muted)}
+.stats{color:var(--muted);font-size:.9rem;margin-top:6px}
+.bar{display:grid;grid-template-columns:9em 1fr 4.5em;gap:8px;align-items:center;font-size:.88rem}
+.bar i{display:block;height:8px;background:var(--info);border-radius:4px;min-width:2px}
+.note{color:var(--muted);font-size:.88rem}
+mark{background:var(--sign);color:#111;padding:0 4px;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="fake" id="fakeBanner" hidden>FAKE MODE: the detections below are invented. No model is running.</div>
+<header>
+  <h1>Perception Test Console</h1>
+  <span class="chip" id="chipSrv" data-t="warn">Server: …</span>
+  <span class="chip" id="chipFps">0 frames/s</span>
+  <span class="chip" id="chipLat">– ms</span>
+</header>
+
+<main>
+<div class="col">
+  <section aria-label="Camera view">
+    <h2>View</h2>
+    <div class="stage">
+      <video id="video" playsinline muted></video>
+      <img id="photo" alt="uploaded photo" hidden>
+      <canvas id="overlay"></canvas>
+      <div class="ph" id="ph">Turn the camera on, or choose a photo.</div>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="btnCam" aria-pressed="false">Turn camera on</button>
+      <label class="btn" for="file" style="display:inline-grid;place-items:center">Choose photo…</label>
+      <input id="file" type="file" accept="image/*" hidden>
+      <button class="btn" id="btnRead">Read text (OCR)</button>
+      <label class="note" style="align-self:center"><input type="checkbox" id="chkBack" checked> rear camera</label>
+    </div>
+    <div class="stats" id="quality"></div>
+    <div id="warn" class="note"></div>
+  </section>
+
+  <section aria-label="Detections">
+    <h2>Detections <span class="note" id="detCount"></span></h2>
+    <ul id="dets"><li class="note">Nothing yet.</li></ul>
+    <p class="note" style="margin:8px 0 0">Distance bands are relative within a frame unless the camera was calibrated. “~m” is a rough size-based estimate for people and furniture, not a measurement.</p>
+  </section>
+</div>
+
+<div class="col">
+  <section aria-label="Text">
+    <h2>Text</h2>
+    <div><b>Continuous:</b> <span id="textLive" class="note">–</span></div>
+    <div style="margin-top:6px"><b>Read on demand:</b> <span id="textRead" class="note">press “Read text”</span></div>
+  </section>
+
+  <section aria-label="Timings">
+    <h2>Where the time goes</h2>
+    <div id="timings" class="note">No frame analysed yet.</div>
+  </section>
+
+  <section aria-label="Components">
+    <h2>Components</h2>
+    <ul id="caps"></ul>
+  </section>
+
+  <section aria-label="Faces">
+    <h2>Faces</h2>
+    <div id="faces" class="note">Off by default (privacy). Start the server with <code>--faces</code> and enrol people in <code>src/face/known_faces/&lt;name&gt;/</code>.</div>
+  </section>
+</div>
+</main>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const api=async(p,o={})=>{const r=await fetch(p,o);let j=null;try{j=await r.json()}catch(_){}return{ok:r.ok,status:r.status,json:j}};
+const video=$("video"),photo=$("photo"),overlay=$("overlay"),grab=document.createElement("canvas");
+let stream=null,busy=false,timer=null,frames=0,t0=0,last=null,textBoxes=[],mode="none";
+const BAND={"very close":"vc","close":"c","far":"f","unknown":"u"},COL={"very close":"#ff5a4d","close":"#ffa94d","far":"#4cc38a","unknown":"#cfd8e3"};
+
+async function health(){
+  const r=await api("/api/health");
+  $("chipSrv").dataset.t=r.ok?"ok":"bad";$("chipSrv").textContent="Server: "+(r.ok?"connected":"offline");
+  if(!r.ok)return;
+  $("fakeBanner").hidden=!r.json.fake;
+  $("caps").innerHTML=Object.entries(r.json.capabilities).map(([k,v])=>
+    `<li class="det"><span>${esc(k)}</span><span style="color:var(--${v.ok?"ok":"warn"})" title="${esc(v.detail)}">${v.ok?"ready":"off"}${v.ok?"":" ⓘ"}</span></li>`+(v.ok?"":`<li class="note">${esc(v.detail)}</li>`)).join("");
+}
+
+function sourceSize(){return mode==="camera"?{w:video.videoWidth,h:video.videoHeight}:{w:photo.naturalWidth,h:photo.naturalHeight}}
+function mapBox(b){ // contain-fit mapping from normalised box to canvas pixels
+  const W=overlay.width,H=overlay.height,{w,h}=sourceSize();if(!w)return null;
+  const s=Math.min(W/w,H/h),dw=w*s,dh=h*s,ox=(W-dw)/2,oy=(H-dh)/2;
+  return[ox+b[0]*dw,oy+b[1]*dh,ox+b[2]*dw,oy+b[3]*dh];
+}
+function draw(){
+  overlay.width=overlay.clientWidth;overlay.height=overlay.clientHeight;const g=overlay.getContext("2d");g.clearRect(0,0,overlay.width,overlay.height);
+  if(!last)return;g.lineWidth=3;g.font="bold 14px sans-serif";
+  for(const d of last.detections||[]){const m=mapBox(d.box);if(!m)continue;const c=COL[d.distance]||COL.unknown;
+    g.strokeStyle=c;g.strokeRect(m[0],m[1],m[2]-m[0],m[3]-m[1]);g.fillStyle=c;
+    const lab=`${d.label} ${Math.round(d.confidence*100)}% · ${d.distance}${d.distance_m?" ~"+d.distance_m+"m":""}`;const lw=g.measureText(lab).width;g.fillText(lab,Math.max(2,Math.min(m[0]+3,overlay.width-lw-4)),Math.max(14,m[1]-5));}
+  for(const f of last.faces||[]){const m=mapBox(f.box);if(!m)continue;g.strokeStyle="#7cb7ff";g.strokeRect(m[0],m[1],m[2]-m[0],m[3]-m[1]);g.fillStyle="#7cb7ff";g.fillText(f.name,m[0]+3,Math.max(14,m[1]-5));}
+  g.strokeStyle="#ffc933";for(const t of textBoxes){const m=mapBox(t.box);if(!m)continue;g.strokeRect(m[0],m[1],m[2]-m[0],m[3]-m[1]);g.fillStyle="#ffc933";g.fillText(t.text,m[0]+3,Math.max(14,m[1]-5));}
+}
+function render(j){
+  last=j;
+  const dets=j.detections||[];$("detCount").textContent=`(${dets.length})`;
+  $("dets").innerHTML=dets.length?dets.map(d=>`<li class="det"><span>${esc(d.label)} on the ${esc(d.position)} <span class="note">${Math.round(d.confidence*100)}%</span></span><span><span class="band ${BAND[d.distance]||"u"}">${esc(d.distance)}</span>${d.distance_m?` <span class="note">~${d.distance_m} m (${esc(d.distance_source)})</span>`:` <span class="note">(${esc(d.distance_source)})</span>`}</span></li>`).join(""):`<li class="note">No objects detected${(j.ran||[]).includes("object_detection")||(j.ran||[]).includes("fake")?"":" (the detector did not run, see Components)"}.</li>`;
+  const q=j.quality;$("quality").textContent=q?`brightness ${q.brightness} · sharpness ${q.sharpness}${q.low_light?" · DARK (enhanced)":""}${q.blurry?" · BLURRY":""} · ${j.frame_size[0]}×${j.frame_size[1]}`:"";
+  const errs=Object.entries(j.errors||{}).filter(([k])=>!k.startsWith("_"));$("warn").innerHTML=errs.map(([k,v])=>`<mark>${esc(k)}</mark> ${esc(v)}`).join("<br>");
+  $("textLive").textContent=j.text||"–";
+  $("faces").innerHTML=(j.faces||[]).length?(j.faces||[]).map(f=>`${esc(f.name)} (${esc(f.position)})`).join(", "):$("faces").innerHTML;
+  const tm=j.timings_ms||{},mx=Math.max(1,...Object.entries(tm).filter(([k])=>k!=="total").map(([,v])=>v));
+  $("timings").innerHTML=Object.entries(tm).map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${k==="total"?0:Math.max(2,100*v/mx)}%"></i><span>${v} ms</span></div>`).join("")||"–";
+  draw();
+}
+
+async function send(blob){
+  if(busy)return;busy=true;const fd=new FormData();fd.append("frame",blob,"f.jpg");const a=performance.now();
+  try{const r=await api("/frame",{method:"POST",body:fd});
+    if(r.ok&&r.json&&r.json.skipped){busy=false;return}
+    if(r.ok&&r.json){frames++;$("chipLat").textContent=Math.round(performance.now()-a)+" ms";$("chipFps").textContent=(frames/((performance.now()-t0)/1000)).toFixed(1)+" frames/s";render(r.json);}
+    else $("warn").textContent="Rejected: "+(r.json?.message||r.status);
+  }catch(e){$("warn").textContent="Server not reachable."}
+  busy=false;
+}
+async function loop(){
+  // wait for each answer, THEN pause: never queue frames (that froze slow PCs)
+  if(!stream)return;
+  if(video.videoWidth){const w=512,h=Math.round(w*video.videoHeight/video.videoWidth);grab.width=w;grab.height=h;
+    grab.getContext("2d").drawImage(video,0,0,w,h);
+    const b=await new Promise(r=>grab.toBlob(r,"image/jpeg",0.7));if(b)await send(b);}
+  timer=setTimeout(loop,350);
+}
+$("btnCam").onclick=async()=>{
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;clearTimeout(timer);video.srcObject=null;mode="none";$("btnCam").textContent="Turn camera on";$("btnCam").setAttribute("aria-pressed","false");$("ph").hidden=false;last=null;draw();return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:$("chkBack").checked?{ideal:"environment"}:"user",width:{ideal:1280},height:{ideal:720}},audio:false});
+    video.srcObject=stream;await video.play();photo.hidden=true;video.hidden=false;mode="camera";$("ph").hidden=true;textBoxes=[];
+    $("btnCam").textContent="Turn camera off";$("btnCam").setAttribute("aria-pressed","true");frames=0;t0=performance.now();loop();
+  }catch(e){$("ph").hidden=false;$("ph").textContent="Camera not available: "+e.message+". Use https or localhost, or choose a photo."}
+};
+$("file").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;if(stream)$("btnCam").click();
+  photo.onload=()=>{video.hidden=true;photo.hidden=false;mode="photo";$("ph").hidden=true;textBoxes=[];frames=0;t0=performance.now();send(f)};photo.src=URL.createObjectURL(f);
+};
+$("btnRead").onclick=async()=>{
+  $("textRead").textContent="reading… (can take several seconds on a CPU)";$("btnRead").disabled=true;
+  const r=await api("/api/read_text",{method:"POST"});$("btnRead").disabled=false;
+  if(r.ok){textBoxes=r.json.items;$("textRead").textContent=r.json.items.length?r.json.items.map(i=>`${i.text} (${Math.round(i.confidence*100)}%)`).join(" · "):"no readable text found";draw();}
+  else $("textRead").textContent=r.json?.message||"OCR failed";
+};
+addEventListener("resize",draw);video.addEventListener("loadedmetadata",draw);
+health();setInterval(health,8000);
+</script>
+</body>
+</html>

@@ -47,7 +47,6 @@ from typing import List, Optional, Tuple
 
 import cv2
 import numpy as np
-import easyocr
 
 
 # ---------------------------------------------------------------------------
@@ -202,7 +201,7 @@ class OCRReader:
     def __init__(
         self,
         languages: Optional[List[str]] = None,
-        gpu: bool = True,
+        gpu: Optional[bool] = None,          # None = use the GPU only if torch can see one
         min_confidence: float = 0.45,
         min_text_len: int = 2,
         upscale_target_height: int = 128,
@@ -224,6 +223,14 @@ class OCRReader:
         fallback_min_confidence: float = 0.75,
         debug: bool = False,
     ):
+        import easyocr                      # lazy: needs `pip install easyocr` and downloads models once
+
+        if gpu is None:
+            try:
+                import torch
+                gpu = bool(torch.cuda.is_available())
+            except Exception:               # noqa: BLE001
+                gpu = False
         self.reader = easyocr.Reader(languages or ["en"], gpu=gpu, verbose=False)
         self.region_selector = TextRegionSelector(allowed_classes=allowed_classes)
 
@@ -319,6 +326,41 @@ class OCRReader:
             print(f"[OCR DEBUG] candidate={candidate_text!r} -> confirmed={self._confirmed_text!r}")
 
         return self._confirmed_text
+
+    def read_full_frame(self, frame: np.ndarray, min_confidence: float = 0.5, max_side: int = 1280):
+        """
+        Read ALL text in the frame (door plates, room numbers, notices).
+
+        Use this on demand (e.g. when the user says "read this"); it takes seconds on a CPU.
+        The region-based ``extract_text`` can only read inside a few COCO classes (book,
+        laptop, tv, ...) and therefore never sees signs.
+
+        Returns a list of {"text", "confidence", "box": [x1, y1, x2, y2] normalised}, best first.
+        """
+        h, w = frame.shape[:2]
+        scale = 1.0
+        if max(h, w) > max_side:
+            scale = max_side / float(max(h, w))
+            frame = cv2.resize(frame, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+        fh, fw = frame.shape[:2]
+
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        gray = self._clahe.apply(gray)
+
+        items = []
+        for box, text, conf in self.reader.readtext(gray):
+            text = self._clean_text(text)
+            if not text or len(text) < self.min_text_len or float(conf) < min_confidence:
+                continue
+            xs = [p[0] for p in box]
+            ys = [p[1] for p in box]
+            items.append({
+                "text": text,
+                "confidence": round(float(conf), 2),
+                "box": [max(0.0, min(xs) / fw), max(0.0, min(ys) / fh), min(1.0, max(xs) / fw), min(1.0, max(ys) / fh)],
+            })
+        items.sort(key=lambda i: -i["confidence"])
+        return items
 
     # ------------------------------------------------------------------
     # Internals

@@ -1,41 +1,35 @@
-import torch
-import clip
-from PIL import Image
+"""
+Optional check that a detection crop really looks like its YOLO label (off by default).
+
+Uses Hugging Face ``transformers`` CLIP (no git install needed).  BUG FIXED from the first
+version: it applied softmax over ONE text prompt, which is always 1.0, so nothing was ever
+rejected.  The label is now compared against neutral distractor prompts.
+Needs a ~600 MB download on first use.  Threshold 0.25 is unvalidated.
+"""
+import numpy as np
 
 
 class CLIPVerifier:
-    """
-    Checks whether a detection crop really looks like its YOLO label.
+    DISTRACTORS = ("a photo of something else", "a blurry photo", "an empty background")
 
-    BUG FIXED: the original code ran softmax over a single text prompt,
-    which always returns 1.0, so the ``clip_score > 0.25`` gate in
-    main.py never rejected anything.  The label is now compared against
-    neutral distractor prompts so the probability is meaningful.
+    def __init__(self, model_name="openai/clip-vit-base-patch32", device=None):
+        import torch
+        from transformers import CLIPModel, CLIPProcessor
 
-    NOTE: not exercised in this review environment (CLIP weights are not
-    available here).  Threshold 0.25 is unvalidated; it is off by default
-    in ``assistive.config`` (use_clip_verifier=False).
-    """
+        self.torch = torch
+        self.device = device if device and device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
+        self.model = CLIPModel.from_pretrained(model_name).to(self.device).eval()
+        self.processor = CLIPProcessor.from_pretrained(model_name)
 
-    DISTRACTORS = (
-        "a photo of something else",
-        "a blurry photo",
-        "an empty background",
-    )
+    def verify_crop(self, crop_bgr, label):
+        """Probability (0..1) that the crop shows ``label`` rather than a distractor."""
+        from PIL import Image
 
-    def __init__(self):
-        self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        self.model, self.preprocess = clip.load("ViT-B/32", device=self.device)
-
-    def verify_crop(self, crop, label):
-        image = Image.fromarray(crop)
-        image = self.preprocess(image).unsqueeze(0).to(self.device)
-
+        rgb = np.ascontiguousarray(crop_bgr[:, :, ::-1])          # BGR -> RGB
         prompts = [f"a photo of a {label}", *self.DISTRACTORS]
-        text = clip.tokenize(prompts).to(self.device)
-
-        with torch.no_grad():
-            logits_per_image, _ = self.model(image, text)
-            probs = logits_per_image.softmax(dim=-1).cpu().numpy()[0]
-
+        inputs = self.processor(text=prompts, images=Image.fromarray(rgb), return_tensors="pt", padding=True)
+        inputs = {k: v.to(self.device) for k, v in inputs.items()}
+        with self.torch.no_grad():
+            logits = self.model(**inputs).logits_per_image
+            probs = logits.softmax(dim=-1).cpu().numpy()[0]
         return float(probs[0])
