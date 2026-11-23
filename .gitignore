@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.pt
+*.pth
+*.onnx
+*.zip
+.pytest_cache/
+node_modules/
+/src/models/
+/output/

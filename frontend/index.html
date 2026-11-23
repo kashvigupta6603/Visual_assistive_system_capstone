@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indoor Guide</title>
+<style>
+:root{
+  --paper:#f4f6f9; --panel:#ffffff; --ink:#0b2239; --muted:#4d6076; --line:#c9d3de;
+  --sign:#ffc933; --sign-ink:#111111; --ok:#0b7a3b; --warn:#9a5b00; --bad:#b3261e; --info:#1e5fa8;
+  --focus:#1e5fa8;
+  --font:"Atkinson Hyperlegible","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --paper:#0c1623; --panel:#142235; --ink:#eaf1f8; --muted:#9db0c4; --line:#2b3f57;
+    --ok:#5fd18b; --warn:#f0b35a; --bad:#ff8a80; --info:#7cb7ff; --focus:#7cb7ff; }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 var(--font);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button,input,select{font:inherit;color:inherit}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:var(--panel);padding:8px;z-index:9}
+
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 16px;border-bottom:2px solid var(--ink)}
+header h1{font-size:1.15rem;margin:0 auto 0 0;letter-spacing:.01em}
+.chip{display:inline-flex;gap:6px;align-items:center;border:2px solid var(--line);border-radius:999px;padding:2px 12px;font-size:.9rem;background:var(--panel)}
+.chip b{font-weight:700}
+.chip[data-tone=ok]{border-color:var(--ok)}.chip[data-tone=warn]{border-color:var(--warn)}.chip[data-tone=bad]{border-color:var(--bad)}
+.chip[data-tone=ok] b{color:var(--ok)}.chip[data-tone=warn] b{color:var(--warn)}.chip[data-tone=bad] b{color:var(--bad)}
+
+main{display:grid;gap:16px;padding:16px;max-width:1280px;margin:0 auto;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.col{display:grid;gap:16px;align-content:start}
+section{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:14px 16px}
+h2{font-size:1rem;margin:0 0 10px}
+
+/* the one memorable element: the signage band */
+#sign{background:var(--sign);color:var(--sign-ink);border:3px solid #111;border-radius:6px;padding:18px 20px;min-height:170px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+#sign .where{font-size:1rem;font-weight:700}
+#sign .now{font-size:clamp(1.7rem,5.2vw,2.8rem);line-height:1.15;font-weight:700;margin:0}
+#sign .sub{font-size:1rem}
+#sign .bar{height:10px;background:#11111133;border-radius:5px;overflow:hidden}
+#sign .bar i{display:block;height:100%;width:0;background:#111;transition:width .4s}
+#sign.idle{background:var(--panel);color:var(--ink);border-color:var(--line);border-style:dashed}
+#sign.idle .bar{display:none}
+#sign.alert{background:var(--bad);color:#fff;border-color:#000}
+#sign.alert .bar{display:none}
+
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:52px;padding:0 20px;border:2px solid var(--ink);border-radius:8px;background:var(--panel);font-weight:700;cursor:pointer}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.stop{border-color:var(--bad);color:var(--bad)}.btn.stop:hover{background:var(--bad);color:#fff}
+.btn[aria-pressed=true]{background:var(--info);color:#fff;border-color:var(--info)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.grow{flex:1 1 220px}
+
+form.cmd{display:flex;gap:10px;flex-wrap:wrap}
+form.cmd input{flex:1 1 240px;min-height:52px;padding:0 14px;border:2px solid var(--ink);border-radius:8px;background:var(--panel)}
+#reply{margin:10px 0 0;min-height:1.5em}
+#choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+.dest-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;max-height:260px;overflow:auto}
+.dest-list .btn{min-height:46px;text-align:left;font-weight:400;padding:6px 12px}
+.dest-list small{display:block;color:var(--muted)}.dest-list .btn:hover small{color:inherit}
+.floor-h{grid-column:1/-1;font-weight:700;margin-top:4px}
+
+.cam{position:relative;background:#000;border-radius:8px;overflow:hidden;aspect-ratio:4/3}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .ph{position:absolute;inset:0;display:grid;place-items:center;color:#cfd8e3;text-align:center;padding:20px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:.9rem;margin-top:8px}
+
+.tabs{display:flex;gap:6px;margin-bottom:8px}
+.tabs button{border:2px solid var(--line);background:var(--panel);border-radius:6px;padding:4px 12px;cursor:pointer}
+.tabs button[aria-selected=true]{border-color:var(--ink);font-weight:700}
+svg#map{width:100%;height:auto;background:var(--paper);border:1px solid var(--line);border-radius:6px}
+svg text{font-family:var(--font);fill:var(--ink)}
+.legend{color:var(--muted);font-size:.85rem;margin-top:6px}
+
+ul.plain{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.det{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+#log{max-height:240px;overflow:auto;font-size:.92rem}
+#log li{border-left:4px solid var(--line);padding-left:8px}
+#log li[data-p=urgent]{border-color:var(--bad)}#log li[data-p=normal]{border-color:var(--info)}
+#log time{color:var(--muted);margin-right:6px}
+.sim{background:repeating-linear-gradient(45deg,transparent 0 8px,#ffc93322 8px 16px);border-style:dashed}
+.tag{display:inline-block;background:var(--bad);color:#fff;border-radius:4px;padding:0 6px;font-size:.8rem;font-weight:700}
+label.inline{display:inline-flex;gap:8px;align-items:center}
+footer{max-width:1280px;margin:0 auto;padding:4px 16px 24px;color:var(--muted);font-size:.9rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#sign">Skip to current instruction</a>
+
+<header>
+  <h1>Indoor Guide</h1>
+  <span class="chip" id="chipLoc" data-tone="warn">Position: <b>unknown</b></span>
+  <span class="chip" id="chipNav" data-tone="">Navigation: <b>idle</b></span>
+  <span class="chip" id="chipMode" data-tone="">Perception: <b>…</b></span>
+  <span class="chip" id="chipConn" data-tone="">Server: <b>connecting</b></span>
+</header>
+
+<main>
+<div class="col">
+
+  <section aria-label="Current instruction">
+    <div id="sign" class="idle" role="status" aria-live="polite" aria-atomic="true">
+      <div class="where" id="signWhere">Not navigating</div>
+      <p class="now" id="signNow">Say or type where you want to go.</p>
+      <div>
+        <div class="sub" id="signSub"></div>
+        <div class="bar" aria-hidden="true"><i id="signBar"></i></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn primary" id="btnRepeat" accesskey="r">Repeat</button>
+      <button class="btn" id="btnWhere">Where am I?</button>
+      <button class="btn stop" id="btnStop" accesskey="s">Stop</button>
+    </div>
+  </section>
+
+  <section aria-label="Ask for a destination">
+    <h2>Where do you want to go?</h2>
+    <form class="cmd" id="cmdForm">
+      <input id="cmdText" autocomplete="off" aria-label="Command" placeholder="e.g. take me to lab 3">
+      <button class="btn primary" type="submit">Go</button>
+      <button class="btn" type="button" id="btnMic" aria-pressed="false" accesskey="m">Speak</button>
+    </form>
+    <p id="reply" aria-live="polite"></p>
+    <div id="choices"></div>
+  </section>
+
+  <section aria-label="Destinations">
+    <h2>Places</h2>
+    <div class="dest-list" id="dests"><span class="legend">Loading…</span></div>
+  </section>
+
+  <section aria-label="Map">
+    <h2>Map</h2>
+    <div class="tabs" role="tablist" id="floorTabs"></div>
+    <svg id="map" viewBox="0 0 100 100" role="img" aria-label="Floor plan with route and your position"></svg>
+    <div class="legend">Circles are places, squares are tags you can scan, the thick line is your route, the ring is your last confirmed position.</div>
+  </section>
+</div>
+
+<div class="col">
+
+  <section aria-label="Camera">
+    <h2>Camera</h2>
+    <div class="cam">
+      <video id="video" playsinline muted></video>
+      <canvas id="overlay"></canvas>
+      <div class="ph" id="camPh">The camera is off. Turn it on and point it at a wall tag to find your position.</div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" id="btnCam" aria-pressed="false">Turn camera on</button>
+      <label class="inline"><input type="checkbox" id="chkBack" checked> Use rear camera</label>
+    </div>
+    <div class="stats" id="camStats"></div>
+  </section>
+
+  <section id="simBox" class="sim" aria-label="Simulated scan">
+    <h2>No tag handy? <span class="tag">SIMULATED</span></h2>
+    <div class="row">
+      <select id="simTag" class="grow" aria-label="Tag to simulate"></select>
+      <button class="btn" id="btnSim">Simulate scan</button>
+    </div>
+    <p class="legend">Pretends this tag was seen. Everything it triggers is labelled simulated. Use it for demos and testing only.</p>
+  </section>
+
+  <section aria-label="What the camera sees">
+    <h2>What the camera sees</h2>
+    <ul class="plain" id="seen"><li class="legend">Nothing yet.</li></ul>
+  </section>
+
+  <section aria-label="Voice output">
+    <h2>Speech</h2>
+    <div class="row">
+      <label class="inline"><input type="checkbox" id="chkSpeak" checked> Speak aloud</label>
+      <label class="inline">Speed <input type="range" id="rate" min="0.7" max="1.6" step="0.1" value="1"></label>
+      <button class="btn" id="btnTest">Test voice</button>
+    </div>
+  </section>
+
+  <section aria-label="Messages">
+    <h2>Messages</h2>
+    <ul class="plain" id="log"></ul>
+  </section>
+
+  <section aria-label="System status">
+    <h2>System</h2>
+    <ul class="plain" id="caps"></ul>
+  </section>
+</div>
+</main>
+
+<footer>
+  This is an assistive aid, not a safety system. It can miss obstacles, misread tags, and the map may be out of date.
+  Keep using your cane or guide, and stay alert. Position comes from the last tag seen, so it can lag behind where you are now.
+</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const api = async (path, opts = {}) => {
+  const r = await fetch(path, opts);
+  let j = null; try { j = await r.json(); } catch (_) {}
+  return { ok: r.ok, status: r.status, json: j };
+};
+const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ------------------------------------------------------------------ speech */
+const Speech = {
+  on() { return $("chkSpeak").checked && "speechSynthesis" in window; },
+  say(text, urgent) {
+    if (!text || !this.on()) return;
+    if (urgent) speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = parseFloat($("rate").value) || 1;
+    speechSynthesis.speak(u);
+  }
+};
+
+/* ------------------------------------------------------------------ events */
+let lastSeq = 0;
+const seen = new Set();
+function handleEvents(list) {
+  for (const e of list || []) {
+    if (seen.has(e.seq)) continue;
+    seen.add(e.seq); lastSeq = Math.max(lastSeq, e.seq);
+    addLog(e);
+    if (e.kind === "speech") Speech.say(e.text, e.priority === "urgent");
+    if (e.kind === "speech" && e.category === "error" && e.priority === "urgent") flashAlert(e.text);
+  }
+}
+function addLog(e) {
+  const li = document.createElement("li");
+  li.dataset.p = e.priority;
+  const t = new Date(e.ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  li.innerHTML = `<time>${t}</time>${esc(e.text)}`;
+  const log = $("log"); log.prepend(li);
+  while (log.children.length > 60) log.lastChild.remove();
+}
+let alertTimer = null;
+function flashAlert(text) {
+  const s = $("sign"); s.className = "alert";
+  $("signWhere").textContent = "Attention"; $("signNow").textContent = text; $("signSub").textContent = "";
+  clearTimeout(alertTimer); alertTimer = setTimeout(() => { alertTimer = null; renderState(lastState); }, 6000);
+}
+
+/* ------------------------------------------------------------------- state */
+let lastState = null, mapData = null, curFloor = 0;
+const LOC = {
+  none: ["unknown", "warn"], fresh: ["confirmed", "ok"], stale: ["not recent", "warn"], lost: ["lost", "bad"]
+};
+function renderState(s) {
+  if (!s) return; lastState = s;
+  const loc = s.localization, nav = s.navigation;
+  const [lt, tone] = LOC[loc.state] || ["?", ""];
+  const place = loc.node ? ` · ${loc.node.name}` : "";
+  const age = loc.age != null && loc.state !== "fresh" ? ` (${Math.round(loc.age)} s ago)` : "";
+  $("chipLoc").dataset.tone = tone;
+  $("chipLoc").innerHTML = `Position: <b>${lt}</b>${esc(place)}${age}${loc.simulated ? ' <span class="tag">SIMULATED</span>' : ""}`;
+  const ntone = { navigating: "ok", rerouting: "warn", arrived: "ok", error: "bad" }[nav.state] || "";
+  $("chipNav").dataset.tone = ntone;
+  $("chipNav").innerHTML = `Navigation: <b>${esc(nav.state)}</b>`;
+  const cap = s.capabilities || {};
+  $("chipMode").dataset.tone = s.mode === "full" ? "ok" : "warn";
+  $("chipMode").innerHTML = `Perception: <b>${esc(s.mode)}</b>`;
+
+  const sign = $("sign");
+  if (alertTimer && sign.className === "alert") { /* keep alert until timer */ }
+  else {
+    const ins = nav.instruction;
+    if (nav.state === "navigating" || nav.state === "rerouting") {
+      sign.className = "";
+      $("signWhere").textContent = `To ${nav.destination ? nav.destination.name : "destination"} · step ${(ins?.index ?? 0) + 1} of ${ins?.total ?? "?"}`;
+      $("signNow").textContent = ins ? ins.text : "Follow the route.";
+      const stale = loc.state === "stale" ? "Position not recently confirmed. Scan a tag." :
+                    loc.state === "lost" ? "Position lost. Point the camera at a tag." : (ins?.context || "");
+      $("signSub").textContent = stale;
+      $("signBar").style.width = (nav.progress || 0) + "%";
+      if (loc.state === "lost") sign.className = "alert";
+    } else if (nav.state === "arrived") {
+      sign.className = "";
+      $("signWhere").textContent = "Arrived";
+      $("signNow").textContent = `You are at ${nav.destination ? nav.destination.name : "your destination"}.`;
+      $("signSub").textContent = ""; $("signBar").style.width = "100%";
+    } else if (nav.pending_destination) {
+      sign.className = "";
+      const d = (window._dests || []).find(x => x.node_id === nav.pending_destination);
+      $("signWhere").textContent = `To ${d ? d.name : nav.pending_destination}`;
+      $("signNow").textContent = "Point the camera at a nearby tag so I can find where you are.";
+      $("signSub").textContent = ""; $("signBar").style.width = "0";
+    } else {
+      sign.className = "idle";
+      $("signWhere").textContent = "Not navigating";
+      $("signNow").textContent = "Say or type where you want to go.";
+      $("signSub").textContent = ""; $("signBar").style.width = "0";
+    }
+  }
+  renderChoices(nav.pending_choice);
+  renderCaps(cap);
+  if (mapData) drawMap();
+}
+function renderChoices(c) {
+  const box = $("choices"); box.innerHTML = "";
+  (c || []).forEach((x, i) => {
+    const b = document.createElement("button"); b.className = "btn";
+    b.textContent = `${i + 1}. ${x.name}, floor ${x.floor}`;
+    b.onclick = () => sendCommand(String(i + 1));
+    box.append(b);
+  });
+}
+function renderCaps(cap) {
+  const names = { apriltag: "Tag detection", navigation: "Route planning", voice: "Voice input", simulation: "Simulated scans",
+    object_detection: "Object detection", depth: "Depth", ocr: "Reading text", faces: "Faces", low_light: "Low-light boost", distance: "Distance", clip_verifier: "CLIP check" };
+  $("caps").innerHTML = Object.entries(cap).map(([k, v]) =>
+    `<li class="det"><span>${esc(names[k] || k)}</span><span style="color:var(--${v.ok ? "ok" : "warn"})">${v.ok ? "ready" : "off"}${v.ok ? "" : ` <small title="${esc(v.detail)}">ⓘ</small>`}</span></li>`).join("");
+  $("simBox").hidden = !(cap.simulation && cap.simulation.ok);
+  $("btnMic").disabled = !(cap.voice && cap.voice.ok);
+  $("btnMic").title = cap.voice && cap.voice.ok ? "" : "Voice input is not available on this server. Type instead.";
+}
+
+/* --------------------------------------------------------------------- map */
+function drawMap() {
+  const f = mapData.floors.find(x => x.floor === curFloor) || mapData.floors[0]; if (!f) return;
+  const xs = f.nodes.map(n => n.x), ys = f.nodes.map(n => n.y);
+  const pad = 3, minX = Math.min(...xs) - pad, maxX = Math.max(...xs) + pad + 5, minY = Math.min(...ys) - pad, maxY = Math.max(...ys) + pad;
+  const svg = $("map"); svg.setAttribute("viewBox", `${minX} ${minY} ${maxX - minX} ${maxY - minY}`);
+  const byId = Object.fromEntries(f.nodes.map(n => [n.id, n]));
+  const nav = lastState?.navigation || {}, route = nav.route_ids || [], onRoute = new Set(route);
+  const tagNodes = new Set(mapData.tags.map(t => t.node));
+  const cur = lastState?.localization?.node;
+  let h = "";
+  for (const e of f.edges) { const a = byId[e.from], b = byId[e.to]; if (!a || !b) continue;
+    const inR = route.some((id, i) => i < route.length - 1 && ((id === e.from && route[i + 1] === e.to) || (id === e.to && route[i + 1] === e.from)));
+    h += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${inR ? "var(--ink)" : "var(--line)"}" stroke-width="${inR ? .55 : .3}"/>`; }
+  for (const n of f.nodes) {
+    h += `<circle cx="${n.x}" cy="${n.y}" r="${onRoute.has(n.id) ? .7 : .5}" fill="${onRoute.has(n.id) ? "var(--sign)" : "var(--panel)"}" stroke="var(--ink)" stroke-width=".2"/>`;
+    if (tagNodes.has(n.id)) h += `<rect x="${n.x - .25}" y="${n.y - 1.4}" width=".5" height=".5" fill="var(--ink)"/>`;
+    h += `<text x="${n.x + .9}" y="${n.y + .3}" font-size=".85" stroke="var(--paper)" stroke-width=".25" paint-order="stroke">${esc(n.name)}</text>`;
+  }
+  const v = mapData.vertical.filter(e => (nav.route_ids || []).includes(e.from) && (nav.route_ids || []).includes(e.to));
+  if (cur && cur.floor === f.floor) h += `<circle cx="${cur.x}" cy="${cur.y}" r="1.3" fill="none" stroke="var(--bad)" stroke-width=".3"/>`;
+  svg.innerHTML = h;
+  if (v.length) svg.setAttribute("aria-label", "Floor plan. The route changes floors.");
+}
+function buildTabs() {
+  const t = $("floorTabs"); t.innerHTML = "";
+  mapData.floors.forEach(f => {
+    const b = document.createElement("button"); b.role = "tab"; b.textContent = f.name[0].toUpperCase() + f.name.slice(1);
+    b.setAttribute("aria-selected", f.floor === curFloor); b.onclick = () => { curFloor = f.floor; buildTabs(); drawMap(); };
+    t.append(b);
+  });
+}
+
+/* ---------------------------------------------------------------- commands */
+async function sendCommand(text) {
+  const r = await post("/api/command", { text });
+  showResult(r.json);
+}
+function showResult(j) {
+  if (!j) { $("reply").textContent = "The server did not answer."; return; }
+  $("reply").textContent = j.message || j.error || "";
+  $("reply").style.color = j.ok === false ? "var(--bad)" : "";
+  handleEvents(j.events); refresh();
+}
+$("cmdForm").onsubmit = e => { e.preventDefault(); const t = $("cmdText").value.trim(); if (t) { sendCommand(t); $("cmdText").value = ""; } };
+$("btnRepeat").onclick = () => post("/api/repeat").then(r => showResult(r.json));
+$("btnStop").onclick = () => { speechSynthesis?.cancel(); post("/api/stop").then(r => showResult(r.json)); };
+$("btnWhere").onclick = () => sendCommand("where am i");
+$("btnTest").onclick = () => Speech.say("Voice output is working.", true);
+$("btnSim").onclick = async () => {
+  const r = await post("/api/simulate/tag", { tag_id: parseInt($("simTag").value, 10) });
+  if (r.json) { handleEvents(r.json.events); if (!r.json.ok) $("reply").textContent = r.json.message; }
+  refresh();
+};
+
+/* ------------------------------------------------------------------- voice */
+let rec = null;
+$("btnMic").onclick = async () => {
+  if (rec) { rec.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+    const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), chunks = [];
+    proc.onaudioprocess = ev => chunks.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
+    src.connect(proc); proc.connect(ctx.destination);
+    $("btnMic").setAttribute("aria-pressed", "true"); $("btnMic").textContent = "Listening… tap to send";
+    Speech.say("Listening.", true);
+    const timer = setTimeout(() => rec && rec.stop(), 8000);
+    rec = { stop: async () => {
+      clearTimeout(timer); rec = null; proc.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop());
+      const rate = ctx.sampleRate; await ctx.close();
+      $("btnMic").setAttribute("aria-pressed", "false"); $("btnMic").textContent = "Speak";
+      let len = chunks.reduce((a, c) => a + c.length, 0), f = new Float32Array(len), o = 0;
+      chunks.forEach(c => { f.set(c, o); o += c.length; });
+      if (rate !== 16000) { const k = rate / 16000, out = new Float32Array(Math.floor(f.length / k)); for (let i = 0; i < out.length; i++) out[i] = f[Math.floor(i * k)]; f = out; }
+      const pcm = new Int16Array(f.length); for (let i = 0; i < f.length; i++) pcm[i] = Math.max(-1, Math.min(1, f[i])) * 32767;
+      const r = await api("/api/voice", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: pcm.buffer });
+      if (r.json?.data?.transcript) $("reply").textContent = `Heard: “${r.json.data.transcript}”. ` + (r.json.message || "");
+      else showResult(r.json);
+      handleEvents(r.json?.events); refresh();
+    } };
+  } catch (err) { $("reply").textContent = "Microphone not available: " + err.message + ". Use https or localhost, and allow the microphone."; }
+};
+
+/* ------------------------------------------------------------------ camera */
+let camStream = null, camBusy = false, camTimer = null, frames = 0, tStart = 0, lastDet = [], lastTags = [], lastLatency = 0;
+const video = $("video"), overlay = $("overlay"), grab = document.createElement("canvas");
+$("btnCam").onclick = async () => {
+  if (camStream) return stopCam();
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: $("chkBack").checked ? { ideal: "environment" } : "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    video.srcObject = camStream; await video.play();
+    $("camPh").hidden = true; $("btnCam").textContent = "Turn camera off"; $("btnCam").setAttribute("aria-pressed", "true");
+    frames = 0; tStart = performance.now(); camTimer = setInterval(sendFrame, 200); drawOverlay();
+  } catch (err) {
+    $("camPh").hidden = false;
+    $("camPh").textContent = "Camera not available: " + err.message + ". Browsers only allow cameras on https or localhost; see the README.";
+  }
+};
+function stopCam() {
+  clearInterval(camTimer); camStream?.getTracks().forEach(t => t.stop()); camStream = null; video.srcObject = null;
+  $("camPh").hidden = false; $("camPh").textContent = "The camera is off. Turn it on and point it at a wall tag to find your position.";
+  $("btnCam").textContent = "Turn camera on"; $("btnCam").setAttribute("aria-pressed", "false");
+  lastDet = []; lastTags = []; drawOverlay(); renderSeen([], []);
+}
+async function sendFrame() {
+  if (camBusy || !camStream || video.videoWidth === 0) return; camBusy = true;
+  try {
+    const w = 640, h = Math.round(w * video.videoHeight / video.videoWidth); grab.width = w; grab.height = h;
+    grab.getContext("2d").drawImage(video, 0, 0, w, h);
+    const blob = await new Promise(r => grab.toBlob(r, "image/jpeg", 0.8));
+    const fd = new FormData(); fd.append("frame", blob, "f.jpg");
+    const t0 = performance.now(); const r = await api("/frame", { method: "POST", body: fd });
+    lastLatency = Math.round(performance.now() - t0);
+    if (r.ok && r.json) {
+      frames++; lastDet = r.json.detections || []; lastTags = r.json.tags || [];
+      handleEvents(r.json.events); renderSeen(lastDet, lastTags, r.json); drawOverlay();
+      const q = r.json.quality, fps = (frames / ((performance.now() - tStart) / 1000)).toFixed(1);
+      $("camStats").textContent = `${fps} frames/s · ${lastLatency} ms · brightness ${Math.round(q.brightness)}${q.low_light ? " (dark)" : ""}${q.blurry ? " (blurry)" : ""}`;
+    } else if (r.json) { $("camStats").textContent = "Frame rejected: " + (r.json.message || r.status); }
+  } catch (e) { $("camStats").textContent = "Server not reachable."; }
+  camBusy = false;
+}
+function drawOverlay() {
+  const w = overlay.width = overlay.clientWidth, h = overlay.height = overlay.clientHeight, g = overlay.getContext("2d");
+  g.clearRect(0, 0, w, h); if (!camStream) return;
+  // video is object-fit: cover; map normalised coords through the crop
+  const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return;
+  const s = Math.max(w / vw, h / vh), dw = vw * s, dh = vh * s, ox = (w - dw) / 2, oy = (h - dh) / 2;
+  const P = (x, y) => [ox + x * dw, oy + y * dh];
+  g.lineWidth = 3; g.font = "bold 14px sans-serif";
+  for (const t of lastTags) {
+    g.strokeStyle = t.known ? "#35d07f" : "#ffa94d"; g.beginPath();
+    t.corners.forEach(([x, y], i) => { const [px, py] = P(x, y); i ? g.lineTo(px, py) : g.moveTo(px, py); });
+    g.closePath(); g.stroke(); const [cx, cy] = P(...t.center); g.fillStyle = g.strokeStyle; g.fillText("tag " + t.tag_id + (t.known ? "" : " (unregistered)"), cx, cy);
+  }
+  for (const d of lastDet) {
+    const [x1, y1] = P(d.box[0], d.box[1]), [x2, y2] = P(d.box[2], d.box[3]);
+    g.strokeStyle = d.distance === "very close" ? "#ff5a4d" : "#4da3ff"; g.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    g.fillStyle = g.strokeStyle; g.fillText(`${d.label} · ${d.distance}`, x1 + 2, Math.max(14, y1 - 4));
+  }
+}
+function renderSeen(dets, tags, r) {
+  const rows = [];
+  tags.forEach(t => rows.push(`<li class="det"><span>Tag ${t.tag_id}${t.known ? "" : " (not in the map)"}</span><span>${t.known ? "recognised" : "ignored"}</span></li>`));
+  dets.forEach(d => rows.push(`<li class="det"><span>${esc(d.label)} on the ${esc(d.position)}</span><span>${esc(d.distance)} · ${Math.round(d.confidence * 100)}%</span></li>`));
+  if (r && r.perception && !r.perception.available) rows.push(`<li class="legend">Object detection is off in this mode. Tag navigation still works.</li>`);
+  $("seen").innerHTML = rows.join("") || `<li class="legend">Nothing yet.</li>`;
+}
+addEventListener("resize", drawOverlay); video.addEventListener("loadedmetadata", drawOverlay);
+
+/* -------------------------------------------------------------------- boot */
+async function refresh() {
+  const r = await api("/api/state");
+  $("chipConn").dataset.tone = r.ok ? "ok" : "bad"; $("chipConn").innerHTML = `Server: <b>${r.ok ? "connected" : "offline"}</b>`;
+  if (r.ok) renderState(r.json);
+}
+async function pollEvents() {
+  try { const r = await api("/api/events?since=" + lastSeq); if (r.ok) handleEvents(r.json.events); } catch (_) {}
+}
+async function boot() {
+  const [m, d, s] = await Promise.all([api("/api/map"), api("/api/destinations"), api("/api/state")]);
+  if (!s.ok) { $("chipConn").dataset.tone = "bad"; $("chipConn").innerHTML = "Server: <b>offline</b>"; setTimeout(boot, 2000); return; }
+  lastSeq = s.json.last_seq;                       // do not replay old messages
+  mapData = m.json; curFloor = mapData.floors[0]?.floor ?? 0; buildTabs();
+  window._dests = d.json.destinations;
+  const byFloor = {};
+  window._dests.forEach(x => (byFloor[x.floor] ||= []).push(x));
+  $("dests").innerHTML = Object.keys(byFloor).sort().map(f =>
+    `<div class="floor-h">${mapData.floors.find(x => x.floor == f)?.name?.replace(/^./, c => c.toUpperCase()) || "Floor " + f}</div>` +
+    byFloor[f].map(x => `<button class="btn" data-id="${esc(x.node_id)}">${esc(x.name)}<small>${esc(x.type)}</small></button>`).join("")).join("");
+  $("dests").onclick = e => { const b = e.target.closest("button[data-id]"); if (b) post("/api/navigate", { node_id: b.dataset.id }).then(r => showResult(r.json)); };
+  $("simTag").innerHTML = mapData.tags.map(t => { const n = window._dests.find(x => x.node_id === t.node); return `<option value="${t.tag_id}">Tag ${t.tag_id} · ${esc(n ? n.name : t.node)} (floor ${t.floor})</option>`; }).join("");
+  renderState(s.json);
+  setInterval(refresh, 1500); setInterval(pollEvents, 900);
+}
+boot();
+</script>
+</body>
+</html>

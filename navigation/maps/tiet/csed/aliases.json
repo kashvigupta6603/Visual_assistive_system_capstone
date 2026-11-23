@@ -1,0 +1,106 @@
+{
+  "aliases": {
+    "entrance": [
+      "entrance",
+      "main entrance",
+      "gate",
+      "entry"
+    ],
+    "reception": [
+      "reception",
+      "help desk",
+      "information desk"
+    ],
+    "csed_cafe": [
+      "cafe",
+      "canteen",
+      "coffee shop",
+      "csed cafe"
+    ],
+    "lab1": [
+      "lab 1",
+      "computer lab 1",
+      "programming lab",
+      "lab one"
+    ],
+    "lab2": [
+      "lab 2",
+      "computer lab 2",
+      "lab two"
+    ],
+    "lab3": [
+      "lab 3",
+      "computer lab 3",
+      "lab three"
+    ],
+    "lab4": [
+      "lab 4",
+      "computer lab 4",
+      "research lab",
+      "lab four"
+    ],
+    "hod_office": [
+      "hod",
+      "hod office",
+      "head office",
+      "head of department"
+    ],
+    "girls_washroom_gf": [
+      "girls washroom",
+      "female washroom",
+      "ladies washroom",
+      "girls toilet",
+      "ladies toilet",
+      "girls restroom"
+    ],
+    "boys_washroom_gf": [
+      "boys washroom",
+      "male washroom",
+      "gents washroom",
+      "boys toilet",
+      "gents toilet",
+      "boys restroom"
+    ],
+    "girls_washroom_ff": [
+      "girls washroom first floor",
+      "girls toilet first floor",
+      "ladies washroom first floor"
+    ],
+    "boys_washroom_ff": [
+      "boys washroom first floor",
+      "boys toilet first floor",
+      "gents washroom first floor"
+    ],
+    "stairs_a_g": [
+      "stairs a",
+      "staircase a",
+      "stairs",
+      "staircase"
+    ],
+    "stairs_b_g": [
+      "stairs b",
+      "staircase b",
+      "stairs",
+      "staircase"
+    ],
+    "corridor": [
+      "corridor",
+      "main corridor",
+      "academic corridor"
+    ],
+    "corridor_ff": [
+      "corridor first floor",
+      "first floor corridor"
+    ],
+    "lift_g": [
+      "lift",
+      "elevator"
+    ],
+    "lift_1": [
+      "lift first floor",
+      "elevator first floor",
+      "lift",
+      "elevator"
+    ]
+  }
+}

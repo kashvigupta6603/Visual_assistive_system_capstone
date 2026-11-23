@@ -1,0 +1,71 @@
+{
+  "building": {
+    "id": "csed",
+    "name": "Computer Science and Engineering Department",
+    "short_name": "CSED",
+    "campus": "TIET",
+    "country": "India",
+    "type": "academic_building",
+
+    "floors": [
+      {
+        "id": 0,
+        "name": "Ground Floor",
+        "file": "floor1.json"
+      },
+      {
+        "id": 1,
+        "name": "First Floor",
+        "file": "floor2.json"
+      }
+    ],
+
+    "default_floor": 0,
+
+    "main_entrance": "entrance",
+
+    "vertical_connections": [
+      {
+        "source": "stairs_a_g",
+        "destination": "stairs_a_1",
+        "type": "stairs",
+        "distance": 0.0,
+        "bidirectional": true
+      },
+      {
+        "source": "stairs_b_g",
+        "destination": "stairs_b_1",
+        "type": "stairs",
+        "distance": 0.0,
+        "bidirectional": true
+      },
+      {
+        "source": "lift_g",
+        "destination": "lift_1",
+        "type": "lift",
+        "distance": 0.0,
+        "bidirectional": true
+      }
+    ],
+
+    "navigation": {
+      "default_algorithm": "dijkstra",
+      "supports_multifloor": true,
+      "supports_rerouting": true,
+      "supports_landmarks": true,
+      "supports_context_messages": true
+    },
+
+    "accessibility": {
+      "wheelchair_accessible": true,
+      "has_elevator": true,
+      "has_stairs": true
+    },
+
+    "metadata": {
+      "version": "1.1.0",
+      "author": "Team 2 - Indoor Navigation",
+      "description": "Production-ready indoor navigation map for TIET CSED."
+    }
+  }
+}

@@ -1,0 +1,10 @@
+# Full mode adds Team 1's models. On the DGX use the pinned set instead:
+#   pip install -r requirements-dgx.txt
+-r requirements.txt
+torch
+ultralytics        # YOLOv8n  (weights: yolov8n.pt at the project root)
+easyocr            # text reading
+vosk               # speech recognition (models in ./models, see README)
+transformers       # Qwen2.5-1.5B intent parser
+git+https://github.com/openai/CLIP.git   # only if ASSISTIVE_USE_CLIP=1
+funasr modelscope  # only if ASSISTIVE_VOICE_EMOTION=1

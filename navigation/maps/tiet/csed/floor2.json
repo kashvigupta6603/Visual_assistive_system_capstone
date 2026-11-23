@@ -1,0 +1,198 @@
+{
+  "floor": {
+    "id": 1,
+    "name": "First Floor",
+
+    "nodes": [
+      {
+        "id": "stairs_a_1",
+        "name": "Staircase A",
+        "type": "stairs",
+        "coordinates": { "x": 6, "y": 12 },
+        "accessible": false,
+        "context": [
+          "Use handrail while using the stairs."
+        ],
+        "landmarks": [
+          "Emergency Exit"
+        ]
+      },
+
+      {
+        "id": "lift_1",
+        "name": "Lift",
+        "type": "lift",
+        "coordinates": { "x": 12, "y": 12 },
+        "accessible": true,
+        "context": [
+          "Lift available."
+        ],
+        "landmarks": [
+          "Lift Door"
+        ]
+      },
+
+      {
+        "id": "stairs_b_1",
+        "name": "Staircase B",
+        "type": "stairs",
+        "coordinates": { "x": 18, "y": 12 },
+        "accessible": false,
+        "context": [
+          "Use handrail while using the stairs."
+        ],
+        "landmarks": [
+          "Emergency Exit"
+        ]
+      },
+
+      {
+        "id": "corridor_ff",
+        "name": "Academic Corridor",
+        "type": "corridor",
+        "coordinates": { "x": 10, "y": 6 },
+        "accessible": true,
+        "context": [
+          "Main academic corridor."
+        ],
+        "landmarks": []
+      },
+
+      {
+        "id": "hod_office",
+        "name": "HOD Office",
+        "type": "office",
+        "coordinates": { "x": 4, "y": 2 },
+        "accessible": true,
+        "context": [
+          "Head of Department Office."
+        ],
+        "landmarks": [
+          "Department Name Board"
+        ]
+      },
+
+      {
+        "id": "lab3",
+        "name": "Computer Lab 3",
+        "type": "laboratory",
+        "coordinates": { "x": 10, "y": 2 },
+        "accessible": true,
+        "context": [
+          "Advanced Computing Laboratory."
+        ],
+        "landmarks": [
+          "High Performance Workstations"
+        ]
+      },
+
+      {
+        "id": "lab4",
+        "name": "Computer Lab 4",
+        "type": "laboratory",
+        "coordinates": { "x": 16, "y": 2 },
+        "accessible": true,
+        "context": [
+          "Research Laboratory."
+        ],
+        "landmarks": [
+          "Research Equipment"
+        ]
+      },
+
+      {
+        "id": "girls_washroom_ff",
+        "name": "Girls Washroom",
+        "type": "washroom",
+        "coordinates": { "x": 20, "y": 6 },
+        "accessible": true,
+        "context": [
+          "Floor may be slippery."
+        ],
+        "landmarks": [
+          "Washroom Sign"
+        ]
+      },
+
+      {
+        "id": "boys_washroom_ff",
+        "name": "Boys Washroom",
+        "type": "washroom",
+        "coordinates": { "x": 24, "y": 6 },
+        "accessible": true,
+        "context": [
+          "Floor may be slippery."
+        ],
+        "landmarks": [
+          "Washroom Sign"
+        ]
+      }
+    ],
+
+    "edges": [
+      {
+        "source": "stairs_a_1",
+        "destination": "corridor_ff",
+        "distance": 5,
+        "type": "stairs",
+        "bidirectional": true
+      },
+
+      {
+        "source": "lift_1",
+        "destination": "corridor_ff",
+        "distance": 3,
+        "type": "lift",
+        "bidirectional": true
+      },
+
+      {
+        "source": "stairs_b_1",
+        "destination": "corridor_ff",
+        "distance": 5,
+        "type": "stairs",
+        "bidirectional": true
+      },
+
+      {
+        "source": "corridor_ff",
+        "destination": "hod_office",
+        "distance": 4,
+        "type": "corridor",
+        "bidirectional": true
+      },
+
+      {
+        "source": "corridor_ff",
+        "destination": "lab3",
+        "distance": 3,
+        "type": "corridor",
+        "bidirectional": true
+      },
+
+      {
+        "source": "corridor_ff",
+        "destination": "lab4",
+        "distance": 5,
+        "type": "corridor",
+        "bidirectional": true
+      },
+
+      {
+        "source": "lab4",
+        "destination": "girls_washroom_ff",
+        "distance": 3,
+        "type": "corridor",
+        "bidirectional": true
+      },
+
+      {
+        "source": "girls_washroom_ff",
+        "destination": "boys_washroom_ff",
+        "distance": 2,
+        "type": "corridor",
+        "bidirectional": true
+      }
+    ]
+  }
+}

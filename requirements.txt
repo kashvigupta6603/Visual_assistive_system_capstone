@@ -1,0 +1,5 @@
+# Lite mode (laptop): AprilTag navigation + browser frontend. No GPU, no model downloads.
+Flask>=3.0
+numpy>=1.26
+opencv-contrib-python>=4.8      # contrib: cv2.aruco AprilTag fallback + cv2.face (LBPH)
+pupil-apriltags>=1.0.4          # preferred AprilTag detector (falls back to OpenCV if missing)

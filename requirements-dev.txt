@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8
+pytest-cov
+playwright   # optional: only for browser UI tests

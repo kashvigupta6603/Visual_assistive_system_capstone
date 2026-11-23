@@ -1,0 +1,107 @@
+{
+  "family": "tag36h11",
+
+  "tags": [
+    {
+      "id": 1,
+      "node": "entrance",
+      "floor": 0
+    },
+    {
+      "id": 2,
+      "node": "reception",
+      "floor": 0
+    },
+    {
+      "id": 3,
+      "node": "corridor",
+      "floor": 0
+    },
+    {
+      "id": 4,
+      "node": "csed_cafe",
+      "floor": 0
+    },
+    {
+      "id": 5,
+      "node": "lab1",
+      "floor": 0
+    },
+    {
+      "id": 6,
+      "node": "lab2",
+      "floor": 0
+    },
+    {
+      "id": 7,
+      "node": "girls_washroom_gf",
+      "floor": 0
+    },
+    {
+      "id": 8,
+      "node": "boys_washroom_gf",
+      "floor": 0
+    },
+    {
+      "id": 9,
+      "node": "stairs_a_g",
+      "floor": 0
+    },
+    {
+      "id": 10,
+      "node": "lift_g",
+      "floor": 0
+    },
+    {
+      "id": 11,
+      "node": "stairs_b_g",
+      "floor": 0
+    },
+
+    {
+      "id": 12,
+      "node": "stairs_a_1",
+      "floor": 1
+    },
+    {
+      "id": 13,
+      "node": "lift_1",
+      "floor": 1
+    },
+    {
+      "id": 14,
+      "node": "stairs_b_1",
+      "floor": 1
+    },
+    {
+      "id": 15,
+      "node": "corridor_ff",
+      "floor": 1
+    },
+    {
+      "id": 16,
+      "node": "hod_office",
+      "floor": 1
+    },
+    {
+      "id": 17,
+      "node": "lab3",
+      "floor": 1
+    },
+    {
+      "id": 18,
+      "node": "lab4",
+      "floor": 1
+    },
+    {
+      "id": 19,
+      "node": "girls_washroom_ff",
+      "floor": 1
+    },
+    {
+      "id": 20,
+      "node": "boys_washroom_ff",
+      "floor": 1
+    }
+  ]
+}

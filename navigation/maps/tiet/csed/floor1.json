@@ -1,0 +1,243 @@
+{
+  "floor": {
+    "id": 0,
+    "name": "Ground Floor",
+
+    "nodes": [
+      {
+        "id": "entrance",
+        "name": "Main Entrance",
+        "type": "entrance",
+        "coordinates": { "x": 0, "y": 0 },
+        "accessible": true,
+        "context": [
+          "Building entrance."
+        ],
+        "landmarks": [
+          "Security Gate"
+        ]
+      },
+
+      {
+        "id": "reception",
+        "name": "Reception",
+        "type": "room",
+        "coordinates": { "x": 4, "y": 0 },
+        "accessible": true,
+        "context": [
+          "Information desk available."
+        ],
+        "landmarks": [
+          "Waiting Area",
+          "Notice Board"
+        ]
+      },
+
+      {
+        "id": "corridor",
+        "name": "Academic Corridor",
+        "type": "corridor",
+        "coordinates": { "x": 8, "y": 4 },
+        "accessible": true,
+        "context": [
+          "Main academic corridor."
+        ],
+        "landmarks": []
+      },
+
+      {
+        "id": "csed_cafe",
+        "name": "CSED Cafe",
+        "type": "cafeteria",
+        "coordinates": { "x": 14, "y": 0 },
+        "accessible": true,
+        "context": [
+          "Food and refreshments available."
+        ],
+        "landmarks": [
+          "Coffee Counter"
+        ]
+      },
+
+      {
+        "id": "lab1",
+        "name": "Computer Lab 1",
+        "type": "laboratory",
+        "coordinates": { "x": 4, "y": 8 },
+        "accessible": true,
+        "context": [
+          "Programming Laboratory."
+        ],
+        "landmarks": [
+          "Desktop Computers"
+        ]
+      },
+
+      {
+        "id": "lab2",
+        "name": "Computer Lab 2",
+        "type": "laboratory",
+        "coordinates": { "x": 12, "y": 8 },
+        "accessible": true,
+        "context": [
+          "Computer Laboratory."
+        ],
+        "landmarks": [
+          "Projector"
+        ]
+      },
+
+      {
+        "id": "girls_washroom_gf",
+        "name": "Girls Washroom",
+        "type": "washroom",
+        "coordinates": { "x": 18, "y": 8 },
+        "accessible": true,
+        "context": [
+          "Floor may be slippery."
+        ],
+        "landmarks": [
+          "Washroom Sign"
+        ]
+      },
+
+      {
+        "id": "boys_washroom_gf",
+        "name": "Boys Washroom",
+        "type": "washroom",
+        "coordinates": { "x": 22, "y": 8 },
+        "accessible": true,
+        "context": [
+          "Floor may be slippery."
+        ],
+        "landmarks": [
+          "Washroom Sign"
+        ]
+      },
+
+      {
+        "id": "stairs_a_g",
+        "name": "Staircase A",
+        "type": "stairs",
+        "coordinates": { "x": 6, "y": 12 },
+        "accessible": false,
+        "context": [
+          "Use handrail while climbing."
+        ],
+        "landmarks": [
+          "Emergency Exit"
+        ]
+      },
+
+      {
+        "id": "lift_g",
+        "name": "Lift",
+        "type": "lift",
+        "coordinates": { "x": 12, "y": 12 },
+        "accessible": true,
+        "context": [
+          "Lift available."
+        ],
+        "landmarks": [
+          "Lift Door"
+        ]
+      },
+
+      {
+        "id": "stairs_b_g",
+        "name": "Staircase B",
+        "type": "stairs",
+        "coordinates": { "x": 18, "y": 12 },
+        "accessible": false,
+        "context": [
+          "Use handrail while climbing."
+        ],
+        "landmarks": [
+          "Emergency Exit"
+        ]
+      }
+    ],
+
+    "edges": [
+      {
+        "source": "entrance",
+        "destination": "reception",
+        "distance": 4,
+        "type": "corridor",
+        "bidirectional": true
+      },
+
+      {
+        "source": "reception",
+        "destination": "corridor",
+        "distance": 4,
+        "type": "corridor",
+        "bidirectional": true
+      },
+
+      {
+        "source": "corridor",
+        "destination": "csed_cafe",
+        "distance": 6,
+        "type": "corridor",
+        "bidirectional": true
+      },
+
+      {
+        "source": "corridor",
+        "destination": "lab1",
+        "distance": 5,
+        "type": "corridor",
+        "bidirectional": true
+      },
+
+      {
+        "source": "corridor",
+        "destination": "lab2",
+        "distance": 5,
+        "type": "corridor",
+        "bidirectional": true
+      },
+
+      {
+        "source": "lab2",
+        "destination": "girls_washroom_gf",
+        "distance": 4,
+        "type": "corridor",
+        "bidirectional": true
+      },
+
+      {
+        "source": "girls_washroom_gf",
+        "destination": "boys_washroom_gf",
+        "distance": 2,
+        "type": "corridor",
+        "bidirectional": true
+      },
+
+      {
+        "source": "lab1",
+        "destination": "stairs_a_g",
+        "distance": 4,
+        "type": "stairs",
+        "bidirectional": true
+      },
+
+      {
+        "source": "lab2",
+        "destination": "lift_g",
+        "distance": 4,
+        "type": "lift",
+        "bidirectional": true
+      },
+
+      {
+        "source": "girls_washroom_gf",
+        "destination": "stairs_b_g",
+        "distance": 4,
+        "type": "stairs",
+        "bidirectional": true
+      }
+    ]
+  }
+}
