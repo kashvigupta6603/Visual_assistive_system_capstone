@@ -25,6 +25,7 @@ tunnel (see README).
 from __future__ import annotations
 
 import argparse
+from werkzeug.exceptions import HTTPException
 import time
 from pathlib import Path
 
@@ -185,6 +186,12 @@ def create_app(system: AssistiveSystem | None = None) -> Flask:
 
     @app.errorhandler(Exception)
     def unexpected(exc):
+        if isinstance(exc, HTTPException):
+            return err(
+                (exc.name or "error").lower().replace(" ", "_"),
+                exc.description or exc.name,
+                exc.code or 500,
+            )
         import traceback
         traceback.print_exc()
         return err("server_error", f"{type(exc).__name__}: {exc}", 500)
