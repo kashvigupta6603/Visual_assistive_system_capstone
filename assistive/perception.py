@@ -239,8 +239,13 @@ def build_perception(cfg: AssistiveConfig):
         reason = f"torch/ultralytics not importable ({exc.__class__.__name__}: {exc})"
         print(f"[PERCEPTION] {reason} -> lite mode")
         return LitePerception(reason)
-
-    backend = FullPerception(cfg)
+    try:
+        from integration.assistive_adapter import PipelinePerception
+        backend = PipelinePerception()
+        print("[PERCEPTION] using new PerceptionPipeline")
+    except Exception as exc:                              # noqa: BLE001
+        print(f"[PERCEPTION] new pipeline failed ({exc.__class__.__name__}: {exc}) -> old FullPerception")
+        backend = FullPerception(cfg)
 
     if not backend.available and cfg.mode == "auto":
         return LitePerception(

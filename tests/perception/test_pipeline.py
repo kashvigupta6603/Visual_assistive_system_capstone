@@ -37,6 +37,7 @@ class FakeOcr:
 
 
 def make(use_depth=True, use_ocr=False, factories=None, **cfg):
+    cfg.setdefault("profile", "full")
     c = PerceptionConfig(use_depth=use_depth, use_ocr=use_ocr, depth_every=2, ocr_every=2, **cfg)
     f = {"object_detection": lambda c: FakeYolo(), "depth": lambda c: FakeDepth(),
          "ocr": lambda c: FakeOcr()}
