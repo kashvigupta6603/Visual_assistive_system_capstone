@@ -13,6 +13,13 @@ CLASS_WEIGHT = {
     "backpack": 0.4, "laptop": 0.3, "bottle": 0.2, "cup": 0.1,
 }
 DEFAULT_CLASS_WEIGHT = 0.3
+
+# Never worth interrupting navigation for (same list the old safety.py used).
+IGNORE_LABELS = {
+    "book", "cup", "bottle", "remote", "cell phone", "keyboard", "mouse",
+    "laptop", "tv", "clock", "vase", "scissors", "toothbrush", "teddy bear",
+}
+
 DISTANCE_WEIGHT = {"very close": 1.0, "close": 0.6, "far": 0.2, "unknown": 0.3}
 POSITION_WEIGHT = {"center": 1.0, "left": 0.6, "right": 0.6}
 _WHERE = {"center": "ahead", "left": "on your left", "right": "on your right"}
@@ -37,11 +44,12 @@ class RiskAssessor:
 
     def __init__(self, clock=time.monotonic, caution_at=0.35, stop_at=0.70,
                  stop_enter_frames=2, clear_frames=3, repeat_s=5.0,
-                 min_conf=0.35, class_weight=None):
+                 min_conf=0.35, class_weight=None, min_height=0.2):
         self._clock = clock
         self.caution_at, self.stop_at = caution_at, stop_at
         self.stop_enter_frames, self.clear_frames = stop_enter_frames, clear_frames
         self.repeat_s, self.min_conf = repeat_s, min_conf
+        self.min_height = min_height
         self.class_weight = class_weight or CLASS_WEIGHT
         self.reset()
 
@@ -66,8 +74,16 @@ class RiskAssessor:
             if conf < self.min_conf:
                 continue
             label = str(_get(d, "label", "object"))
+            if label in IGNORE_LABELS:
+                continue
             dist = _get(d, "distance", "unknown")
             pos = _get(d, "position", "center")
+            h = _get(d, "height_fraction", None)
+            if h is None:
+                box = _get(d, "box", None)
+                h = (box[3] - box[1]) if box else None
+            if h is not None and h < self.min_height:
+                dist = "far"          # a tiny box is not an immediate obstacle
             s = (self.class_weight.get(label, DEFAULT_CLASS_WEIGHT)
                  * DISTANCE_WEIGHT.get(dist, 0.3)
                  * POSITION_WEIGHT.get(pos, 0.6) * conf)

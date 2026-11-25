@@ -57,17 +57,32 @@ def det(label="chair", pos="center", dist="very close", h=0.6, conf=0.9):
     return Detection(label, conf, [0.3, 0.2, 0.6, 0.2 + h], pos, dist)
 
 
-def test_obstacle_warning_for_large_very_close_object():
+def test_first_fresh_frame_gives_caution_not_stop():
+    """One frame can be a flicker, so the first warning is a caution."""
     s, clock = make_system([det()])
     r = s.process_frame(jpeg(tag_image(3)))
     w = r["warnings"]
-    assert w and w[0]["code"] == "obstacle" and w[0]["urgent"]
-    assert "chair very close ahead" in w[0]["text"]
+    assert w and w[0]["code"] == "risk_caution" and not w[0]["urgent"]
+    assert "chair" in w[0]["text"] and "very close" in w[0]["text"] and "ahead" in w[0]["text"]
     assert not any("clear" in x["text"].lower() for x in w)
 
 
+def test_stop_on_second_fresh_frame():
+    s, clock = make_system([det()])
+    s.process_frame(jpeg(tag_image(3)))
+    clock.advance(1); s._perception_at = -1e9
+    w = s.process_frame(jpeg(tag_image(3)))["warnings"]
+    assert w and w[0]["code"] == "risk_stop" and w[0]["urgent"]
+
+
+def test_close_object_gives_caution():
+    s, _ = make_system([det(dist="close")])
+    w = s.process_frame(jpeg(tag_image(3)))["warnings"]
+    assert w and w[0]["code"] == "risk_caution"
+
+
 @pytest.mark.parametrize("d", [
-    det(dist="close"), det(h=0.1), det(conf=0.2), det(label="book"),
+    det(h=0.1), det(conf=0.2), det(label="book"), det(dist="far"),
 ])
 def test_no_warning_when_evidence_is_weak(d):
     s, _ = make_system([d])
@@ -76,11 +91,13 @@ def test_no_warning_when_evidence_is_weak(d):
 
 def test_warning_cooldown_then_repeat():
     s, clock = make_system([det()])
-    assert s.process_frame(jpeg(tag_image(3)))["warnings"]
+    s.process_frame(jpeg(tag_image(3)))                     # caution
     clock.advance(1); s._perception_at = -1e9
-    assert s.process_frame(jpeg(tag_image(3)))["warnings"] == []
+    s.process_frame(jpeg(tag_image(3)))                     # stop spoken
+    clock.advance(1); s._perception_at = -1e9
+    assert s.process_frame(jpeg(tag_image(3)))["warnings"] == []   # cooldown
     clock.advance(6); s._perception_at = -1e9
-    assert s.process_frame(jpeg(tag_image(3)))["warnings"]
+    assert s.process_frame(jpeg(tag_image(3)))["warnings"] != []   # repeats
 
 
 def test_perception_is_rate_limited_and_stale_results_not_presented_as_fresh():

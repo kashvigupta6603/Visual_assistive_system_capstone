@@ -36,9 +36,11 @@ from assistive.contracts import (
     FrameQuality,
     PerceptionResult,
     TagObservation,
+    Warning_,                                            # RISK (edit 1)
 )
 from assistive.perception import LitePerception, build_perception
 from assistive.safety import SafetyMonitor
+from assistive.risk import RiskAssessor, STOP            # RISK (edit 2)
 from assistive.tags import TagDetector
 from assistive.voice import VoiceBackend
 
@@ -123,6 +125,7 @@ class AssistiveSystem:
         self.voice = voice or VoiceBackend(self.cfg)
         self.router = CommandRouter()
         self.safety = SafetyMonitor(self.cfg, clock=clock)
+        self.risk = RiskAssessor(clock=clock)                # RISK (edit 3)
 
         # ---- runtime state --------------------------------------------
         self._events: deque[Event] = deque(maxlen=self.cfg.event_buffer)
@@ -202,6 +205,8 @@ class AssistiveSystem:
         return " ".join(parts)
 
     def _on_instruction(self, ins: Instruction) -> None:
+        if self.risk.level == STOP:                      # RISK (edit 5)
+            return          # stay silent while stopped; the user can say "repeat"
         if ins.direction == "arrived":
             return                              # _on_arrived speaks it
         self._say(self._speech_for(ins), category="instruction",
@@ -324,8 +329,13 @@ class AssistiveSystem:
                 self._apply_tags([o.tag_id for o in known], source="camera")
 
             warnings = []
-            if fresh:
-                warnings += self.safety.obstacles(perception.detections)
+            if fresh:                                    # RISK (edit 4)
+                _st = self.localization.status().state
+                _loc = ("lost" if _st == LocalizationState.LOST
+                        else "stale" if _st == LocalizationState.STALE else "fresh")
+                _r = self.risk.assess(perception.detections, _loc, quality.ok)
+                if _r.speak:
+                    warnings.append(Warning_(code="risk_" + _r.level, text=_r.speak, urgent=_r.urgent))
             warnings += self.safety.quality(quality, tag_visible=bool(known))
             for w in warnings:
                 self._say(w.text, "urgent" if w.urgent else "normal", "warning", code=w.code)
@@ -886,6 +896,7 @@ class AssistiveSystem:
     def reset(self) -> dict:
         with self._lock:
             self.navigation.reset()
+            self.risk.reset()                            # RISK (extra: clear a stuck STOP)
             self._pending_choice = None
             self._pending_destination = None
             self._pose_source = "none"
