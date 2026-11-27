@@ -2,9 +2,9 @@
 service.py - the orchestrator that makes both teams' modules one system.
 
     camera frame ──► TagDetector ──► LocalizationEngine ─┐
-                 └─► Perception ──► SafetyMonitor        │
+                 └─► Perception ──► RiskAssessor         │
     text / voice ──► CommandRouter ─► DestinationResolver ┼─► NavigationEngine
-                                                          │      (planner + guidance)
+                         └─► ContextBridge (there/back/usual)   (planner + guidance)
     everything the user should hear/see  ◄── events ◄─────┘
 
 Rules enforced here (handover §3.2, §4.4, §9):
@@ -36,11 +36,12 @@ from assistive.contracts import (
     FrameQuality,
     PerceptionResult,
     TagObservation,
-    Warning_,                                            # RISK (edit 1)
+    Warning_,
 )
 from assistive.perception import LitePerception, build_perception
 from assistive.safety import SafetyMonitor
-from assistive.risk import RiskAssessor, STOP            # RISK (edit 2)
+from assistive.risk import RiskAssessor, STOP
+from assistive.context_bridge import ContextBridge            # CTX (edit 1)
 from assistive.tags import TagDetector
 from assistive.voice import VoiceBackend
 
@@ -125,7 +126,13 @@ class AssistiveSystem:
         self.voice = voice or VoiceBackend(self.cfg)
         self.router = CommandRouter()
         self.safety = SafetyMonitor(self.cfg, clock=clock)
-        self.risk = RiskAssessor(clock=clock)                # RISK (edit 3)
+        self.risk = RiskAssessor(clock=clock)
+
+        # CTX (edit 2): references and memory ("there", "back", "usual")
+        self.context = ContextBridge(clock=clock)
+        for _n in self.graph.nodes.values():
+            self.context.register_place(
+                _n.id, _n.name, list(getattr(_n, "aliases", [])), _n.floor, _n.node_type)
 
         # ---- runtime state --------------------------------------------
         self._events: deque[Event] = deque(maxlen=self.cfg.event_buffer)
@@ -205,7 +212,7 @@ class AssistiveSystem:
         return " ".join(parts)
 
     def _on_instruction(self, ins: Instruction) -> None:
-        if self.risk.level == STOP:                      # RISK (edit 5)
+        if self.risk.level == STOP:
             return          # stay silent while stopped; the user can say "repeat"
         if ins.direction == "arrived":
             return                              # _on_arrived speaks it
@@ -220,6 +227,7 @@ class AssistiveSystem:
         self._say(text, "urgent", "instruction")
 
     def _on_arrived(self, route) -> None:
+        self.context.on_arrived()                                # CTX (edit 5)
         dest = route.nodes[-1]
         text = f"You have arrived at {dest.name}."
         extra = LandmarkGenerator.destination_description(dest)
@@ -329,11 +337,12 @@ class AssistiveSystem:
                 self._apply_tags([o.tag_id for o in known], source="camera")
 
             warnings = []
-            if fresh:                                    # RISK (edit 4)
+            if fresh:
                 _st = self.localization.status().state
                 _loc = ("lost" if _st == LocalizationState.LOST
                         else "stale" if _st == LocalizationState.STALE else "fresh")
                 _r = self.risk.assess(perception.detections, _loc, quality.ok)
+                self.context.on_detections(perception.detections)    # CTX (edit 3)
                 if _r.speak:
                     warnings.append(Warning_(code="risk_" + _r.level, text=_r.speak, urgent=_r.urgent))
             warnings += self.safety.quality(quality, tag_visible=bool(known))
@@ -425,6 +434,7 @@ class AssistiveSystem:
             return
 
         self._pose_source = source
+        self.context.on_location(pose.node.id)                   # CTX (edit 4)
 
         if before in (LocalizationState.NONE, LocalizationState.LOST):
             self._say(
@@ -503,6 +513,11 @@ class AssistiveSystem:
 
     def _dispatch(self, p: ParsedCommand) -> CommandResult:
         self._expire_pending()
+
+        # CTX (edit 8): "there" / "back" / "my usual place" (whole utterance only)
+        ref = self.context.interpret(p.raw)
+        if ref.kind != "none":
+            return self._navigate_context(ref)
 
         if p.intent == "stop":
             return self.stop()
@@ -618,6 +633,7 @@ class AssistiveSystem:
             )
 
         self._pending_destination = None
+        self.context.on_destination(node_id, origin_node=pose.node.id)   # CTX (edit 6)
         session = self._session
         session.pose = pose
         session.mark_visited(pose.node)
@@ -641,6 +657,21 @@ class AssistiveSystem:
             f"{duration}.{floor_note}{stale} {first_text}".strip(),
             data={"destination": dest.id, "route": [n.id for n in route.nodes]},
         )
+
+    def _navigate_context(self, ref) -> CommandResult:           # CTX (edit 9)
+        """'there' / 'back' / 'my usual place'. Unsure -> ask first."""
+        if not ref.needs_confirmation:
+            return self._begin_navigation(ref.node_id)
+        cand = {"node_id": ref.node_id, "name": ref.name,
+                "floor": self.graph.nodes[ref.node_id].floor}
+        self._pending_choice = {
+            "candidates": [cand],
+            "expires": self._clock() + self.cfg.pending_choice_timeout,
+        }
+        return CommandResult(
+            True, "navigate",
+            f"Do you mean {ref.name}, {floor_name(cand['floor'])}? Say yes or no.",
+            needs_clarification=True, candidates=[cand])
 
     def _choose(self, choice: str) -> CommandResult:
         if not self._pending_choice:
@@ -681,6 +712,8 @@ class AssistiveSystem:
         had = self._navigating() or self._pending_destination or self._pending_choice
         self._pending_destination = None
         self._pending_choice = None
+        if had:                                                  # CTX (edit 7)
+            self.context.on_cancelled()
         if self._navigating():
             self.navigation.stop_navigation(reset_localization=False)
         return CommandResult(True, "stop",
@@ -896,7 +929,7 @@ class AssistiveSystem:
     def reset(self) -> dict:
         with self._lock:
             self.navigation.reset()
-            self.risk.reset()                            # RISK (extra: clear a stuck STOP)
+            self.risk.reset()                            # clear a stuck STOP
             self._pending_choice = None
             self._pending_destination = None
             self._pose_source = "none"
