@@ -368,6 +368,7 @@ class AssistiveSystem:
                 "localization": self._loc_dict(),
                 "navigation": self._nav_dict(brief=True),
                 "warnings": [w.to_dict() for w in warnings],
+                "engine": self.engine_state(),
                 "events": self.events_since(mark),
                 "last_seq": self._seq,
             }
@@ -825,6 +826,27 @@ class AssistiveSystem:
     # ====================================================================
     # snapshots
     # ====================================================================
+    
+    def engine_state(self) -> str:
+        """One deterministic label for what the system is doing (no LLM).
+        Priority: risk stop > lost position > clarification > waiting for tag
+        > navigating > arrived > idle."""
+        loc = self.localization.status().state
+        busy = self._navigating() or bool(self._pending_destination)
+        if self._navigating() and self.risk.level == STOP:
+            return "paused_by_risk"
+        if busy and loc == LocalizationState.LOST:
+            return "lost_position"
+        if self._pending_choice:
+            return "awaiting_clarification"
+        if self._pending_destination:
+            return "awaiting_localization"
+        if self._navigating():
+            return "navigating"
+        s = self._session
+        if s is not None and s.state == NavigationState.ARRIVED:
+            return "arrived"
+        return "idle"
 
     def _loc_dict(self) -> dict:
         st = self.localization.status()
@@ -895,6 +917,7 @@ class AssistiveSystem:
                 "localization": self._loc_dict(),
                 "navigation": self._nav_dict(),
                 "building": self.graph.building,
+                "engine": self.engine_state(),
                 "last_seq": self._seq,
             }
 
