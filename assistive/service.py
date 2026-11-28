@@ -539,7 +539,8 @@ class AssistiveSystem:
             return self.navigate_text(p.destination or "")
         if p.intent == "scene":
             return self._scene(p.scene)
-
+        if p.intent == "safety":
+            return self.safety_answer()
         # Not a recognised command: it may be a bare place name ("lab 1")
         # or an answer to a pending "which one?".
         if self._pending_choice:
@@ -771,7 +772,20 @@ class AssistiveSystem:
             f"Your position {verb} {self._age_text(st.age)} at {pose.node.name}, "
             f"{floor_name(pose.floor)}. It may be out of date.",
         )
-
+    def safety_answer(self) -> CommandResult:
+        """'Is it safe?' - never says safe or clear; reports what the camera sees."""
+        cannot = "I cannot confirm the way is safe. I can only tell you what the camera shows."
+        if not self.perception.available:
+            return CommandResult(True, "safety", "Object detection is off. " + cannot)
+        perc_age = self._clock() - self._perception_at
+        if self._perception is None or perc_age > 5.0:
+            return CommandResult(True, "safety", "I have no recent camera image. " + cannot)
+        if self.risk.level != "none" and self.risk.last_reasons:
+            return CommandResult(True, "safety",
+                                 f"Be careful. I can see {self.risk.last_reasons[0]}. " + cannot)
+        return CommandResult(True, "safety",
+                             "I do not see a close obstacle right now, but the camera can miss things. "
+                             + cannot)
     def _scene(self, parsed: dict) -> CommandResult:
         perc = self._perception
         age_ok = perc is not None and (self._clock() - self._perception_at) < 5.0

@@ -51,6 +51,11 @@ _WHERE = re.compile(
 )
 
 _HELP = re.compile(r"^(help|what can you do|commands|options)\b|\bhow (do|can) i (use|talk)\b")
+_SAFETY = re.compile(
+    r"\b(is it safe|is (the )?(path|way|route|corridor) (safe|clear)|safe to (go|walk|move|proceed)|"
+    r"am i (going|about) to (hit|bump|crash)|will i (hit|bump)|is (everything|anything) (safe|dangerous)|"
+    r"any danger|is it dangerous)\b"
+)
 
 _CHOICE = re.compile(
     r"^(?P<c>yes|yeah|yep|no|nope|first( one)?|second( one)?|third( one)?|fourth( one)?|"
@@ -104,6 +109,8 @@ class CommandRouter:
             return ParsedCommand("unknown", raw)
         pj = parse_punjabi(t)
         if pj:
+            if pj[0] == "scene":
+                return ParsedCommand("scene", raw, scene=pj[1])
             return ParsedCommand(pj[0], raw, destination=pj[1])
         if _STOP.search(t):
             return ParsedCommand("stop", raw)
@@ -116,7 +123,8 @@ class CommandRouter:
 
         if _REPEAT.search(t):
             return ParsedCommand("repeat", raw)
-
+        if _SAFETY.search(t):
+            return ParsedCommand("safety", raw)
         if _HELP.search(t):
             return ParsedCommand("help", raw)
 

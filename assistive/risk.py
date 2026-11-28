@@ -64,7 +64,9 @@ class RiskAssessor:
     @property
     def level(self) -> str:
         return self._level
-
+    @property
+    def last_reasons(self) -> list:
+        return list(self._last_reasons)
     def assess(self, detections, localization="fresh", quality_ok=True) -> RiskResult:
         now = self._clock()
 
