@@ -53,11 +53,12 @@ _THERE = [
     "take me to that place", "take me to the same place",
     "wahan", "vahan", "वहाँ", "वहां", "wahan le chalo", "वहाँ ले चलो", "वहां ले चलो",
     "othe", "uthe", "ਉੱਥੇ", "ਉਥੇ", "ਉਸੇ ਥਾਂ", "ਉੱਥੇ ਲੈ ਜਾ", "othe lai ja", "uthe lai ja",
+    "ਮੈਨੂੰ ਉੱਥੇ ਲੈ ਜਾ", "ਮੈਨੂੰ ਉਥੇ ਲੈ ਜਾ", "ਉੱਥੇ ਲੈ ਚੱਲੋ", "utthe", "mainu utthe lai ja",
 ]
 _BACK = [
     "back", "go back", "take me back", "take me back again",
     "wapas", "wapas le chalo", "wapas jao", "वापस", "वापस चलो", "वापस ले चलो",
-    "ਵਾਪਸ", "ਵਾਪਸ ਲੈ ਜਾ", "ਵਾਪਸ ਚੱਲੋ", "wapas lai ja",
+    "ਵਾਪਸ", "ਵਾਪਸ ਲੈ ਜਾ", "ਵਾਪਸ ਚੱਲੋ", "wapas lai ja", "ਵਾਪਿਸ", "ਵਾਪਿਸ ਲੈ ਚੱਲ", "ਵਾਪਿਸ ਲੈ ਜਾ", "ਵਾਪਸ ਲੈ ਚੱਲ", "wapis", "wapis lai chall", "wapis lai ja",
 ]
 _USUAL = [
     "my usual place", "my usual", "take me to my usual place", "usual place",

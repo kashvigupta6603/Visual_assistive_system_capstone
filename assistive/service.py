@@ -133,6 +133,9 @@ class AssistiveSystem:
         for _n in self.graph.nodes.values():
             self.context.register_place(
                 _n.id, _n.name, list(getattr(_n, "aliases", [])), _n.floor, _n.node_type)
+        
+        if hasattr(self.voice, "set_keyterms"):
+            self.voice.set_keyterms([n.name for n in self.graph.nodes.values()])    
 
         # ---- runtime state --------------------------------------------
         self._events: deque[Event] = deque(maxlen=self.cfg.event_buffer)

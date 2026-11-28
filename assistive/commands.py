@@ -20,6 +20,7 @@ import re
 from dataclasses import dataclass, field
 
 from navigation.destinations import normalize
+from assistive.punjabi import parse_punjabi
 
 
 @dataclass
@@ -101,7 +102,9 @@ class CommandRouter:
 
         if not t:
             return ParsedCommand("unknown", raw)
-
+        pj = parse_punjabi(t)
+        if pj:
+            return ParsedCommand(pj[0], raw, destination=pj[1])
         if _STOP.search(t):
             return ParsedCommand("stop", raw)
 
