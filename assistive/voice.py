@@ -84,9 +84,12 @@ class VoiceBackend:
         if self.cloud_ready:
             self.sarvam.language = self.language
             r = self.sarvam.transcribe_pcm(np.asarray(pcm, dtype=np.int16).tobytes())
-            if r["ok"] and r["text"]:
-                return r["text"], r["language"]
-            self.error = r.get("error") or self.error
+            if r["ok"]:
+                self.error = None
+                if r["text"]:
+                    return r["text"], r["language"]
+            else:
+                self.error = r.get("error") or "speech service error"
         if self.state == "ready" and self._mgr is not None:
             with self._lock:
                 best = self._mgr.detect_language_and_transcribe(pcm)

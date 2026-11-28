@@ -17,6 +17,7 @@ Rules enforced here (handover §3.2, §4.4, §9):
 """
 
 from __future__ import annotations
+from assistive.llm_intent import LLMIntent
 
 import threading
 import time
@@ -130,6 +131,7 @@ class AssistiveSystem:
 
         # CTX (edit 2): references and memory ("there", "back", "usual")
         self.context = ContextBridge(clock=clock)
+        self.llm = LLMIntent()
         for _n in self.graph.nodes.values():
             self.context.register_place(
                 _n.id, _n.name, list(getattr(_n, "aliases", [])), _n.floor, _n.node_type)
@@ -498,13 +500,14 @@ class AssistiveSystem:
     # ====================================================================
 
     def handle_command(self, text: str, source: str = "text") -> dict:
+        parsed = self.router.parse(text)
+        llm = self._llm_for(parsed)            # network call: done OUTSIDE the lock
         with self._lock:
             self.tick()
             mark = self._seq
-            parsed = self.router.parse(text)
-            result = self._dispatch(parsed)
+            result = self._dispatch(parsed, llm)
             return self._finish(result, mark, transcript=text if source != "text" else None)
-
+        
     def _finish(self, result: CommandResult, mark: int, **extra) -> dict:
         self._say(result.message, "normal",
                   "answer" if result.ok else "error",
@@ -514,8 +517,8 @@ class AssistiveSystem:
         out["last_seq"] = self._seq
         out["data"].update({k: v for k, v in extra.items() if v is not None})
         return out
-
-    def _dispatch(self, p: ParsedCommand) -> CommandResult:
+    
+    def _dispatch(self, p: ParsedCommand, llm: dict | None = None) -> CommandResult:
         self._expire_pending()
 
         # CTX (edit 8): "there" / "back" / "my usual place" (whole utterance only)
@@ -552,9 +555,10 @@ class AssistiveSystem:
         if res.status in ("resolved", "ambiguous"):
             return self._navigate_resolution(res)
 
+        if llm:
+            return self._dispatch_llm(llm, p)
         return CommandResult(False, "unknown",
                              "I did not understand. Try saying take me to the reception.")
-
     # ---- individual intents ---------------------------------------------
 
     def _current_floor(self) -> int | None:
@@ -662,7 +666,74 @@ class AssistiveSystem:
             f"{duration}.{floor_note}{stale} {first_text}".strip(),
             data={"destination": dest.id, "route": [n.id for n in route.nodes]},
         )
+    def _llm_context(self) -> dict:
+        pose = self.localization.current_pose
+        ins = self.navigation.current_instruction() if self._navigating() else None
+        last = self.context.snapshot().get("last_destination")
+        return {
+            "places": [{"id": n.id, "name": n.name, "aliases": list(getattr(n, "aliases", []))[:4]}
+                       for n in self.graph.nodes.values()],
+            "location": pose.node.name if pose else None,
+            "navigating": self._navigating(),
+            "instruction": ins.text if ins else None,
+            "last_destination": self.graph.nodes[last].name if last in self.graph.nodes else None,
+            "asking_confirmation": bool(self._pending_choice),
+        }
 
+    def _llm_for(self, parsed: ParsedCommand) -> dict | None:
+        """Ask the language model only when the fast rules did not understand."""
+        llm = getattr(self, "llm", None)
+        if llm is None or not llm.available or parsed.intent != "unknown":
+            return None
+        if self.resolver.resolve(parsed.raw, self._current_floor()).status in ("resolved", "ambiguous"):
+            return None                       # a plain place name: the resolver handles it
+        return llm.interpret(parsed.raw, self._llm_context())
+
+    def _dispatch_llm(self, llm: dict, p: ParsedCommand) -> CommandResult:
+        """Map the model's intent onto the existing handlers. Fixed code validates every place."""
+        from types import SimpleNamespace
+        it = llm["intent"]
+        if it == "stop":
+            return self.stop()
+        if it == "repeat":
+            return self.repeat()
+        if it == "where_am_i":
+            return self.where_am_i()
+        if it == "safety":
+            return self.safety_answer()
+        if it == "help":
+            return self._dispatch(ParsedCommand("help", p.raw))
+        if it in ("yes", "no"):
+            return self._choose(it)
+        if it in ("back", "there", "usual"):
+            phrase = {"back": "take me back", "there": "take me there", "usual": "my usual place"}[it]
+            ref = self.context.interpret(phrase)
+            if ref.kind != "none":
+                return self._navigate_context(ref)
+            return CommandResult(False, it, "I do not remember a place for that yet.")
+        if it == "navigate":
+            if llm.get("place"):
+                res = self.resolver.resolve(llm["place"], self._current_floor())
+                if res.status in ("resolved", "ambiguous"):
+                    return self._navigate_resolution(res)
+            pid = llm.get("place_id")
+            if pid in self.graph.nodes:       # the model's guess: always confirm first
+                return self._navigate_context(SimpleNamespace(
+                    node_id=pid, name=self.graph.nodes[pid].name, needs_confirmation=True))
+            return CommandResult(False, "navigate",
+                                 "I could not tell which place you mean. Please say the place name again.")
+        if it == "scene":
+            kind = {"description": "scene_description", "presence": "object_presence",
+                    "distance": "distance_query", "read_text": "text_read",
+                    "people": "face_query"}.get(llm.get("scene_kind") or "description", "scene_description")
+            return self._scene({"intent": kind, "target_object": llm.get("object") or "unknown",
+                                "spatial_context": "none", "needs_clarification": False,
+                                "raw_text": p.raw})
+        if it in ("face", "remember_face"):
+            return CommandResult(False, it, "Face recognition is not set up yet.")
+        return CommandResult(False, "unknown",
+                             "I did not understand. Try saying take me to the reception.")
+    
     def _navigate_context(self, ref) -> CommandResult:           # CTX (edit 9)
         """'there' / 'back' / 'my usual place'. Unsure -> ask first."""
         if not ref.needs_confirmation:
@@ -823,6 +894,12 @@ class AssistiveSystem:
                                     "I did not hear anything. Please try again."), mark)
 
         text, lang = self.voice.transcribe(pcm)
+        if not text and getattr(self.voice, "cloud_ready", False) and getattr(self.voice, "error", None):
+            with self._lock:
+                return self._finish(CommandResult(
+                    False, "voice_failed",
+                    "I could not reach the speech service. Please type your command.",
+                    data={"detail": self.voice.error}), mark)
         if not text or len(text.strip()) < 2:
             with self._lock:
                 return self._finish(CommandResult(False, "no_speech",
@@ -835,9 +912,10 @@ class AssistiveSystem:
                 parsed = ParsedCommand("scene", text, scene=qwen)
 
         state = self.voice.user_state(pcm, text)
+        llm = self._llm_for(parsed)            # outside the lock
 
         with self._lock:
-            result = self._dispatch(parsed)
+            result = self._dispatch(parsed, llm)
             return self._finish(result, mark, transcript=text, language=lang, user_state=state)
 
     # ====================================================================
