@@ -29,8 +29,8 @@ intent is exactly one of:
 - back: wants to go back to where they started. there: go to the place mentioned earlier. usual: their usual place.
 - stop: stop/cancel navigation. repeat: repeat the instruction, or asks what to do next / which way to turn (left or right).
 - where_am_i: asks their location.
-- scene: asks what is around/in front of them. scene_kind is description | presence (is there X; set object to an English COCO label like chair, person, bottle) | distance (how far is X) | read_text (read a sign or text) | people (who/anyone is there).
-- face: asks WHO a person is / whether a named person is here (person = name if given). remember_face: asks to remember/save the person in front of them (person = the name they give).
+- scene: asks what is around/in front of them. scene_kind is description | presence (is there X; set object to an English COCO label like chair, person, bottle) | distance (how far is X) | read_text (read a sign or text, or asks whether anything is written or printed on something) | people (who/anyone is there).
+- face: asks WHO a person is / whether a named person is here (person = name if given). remember_face: asks to remember/save the person in front of them (person = the person's actual NAME only; if the user says only friend, sister, brother, mother etc. and gives no name, person = null).
 - safety: asks whether it is safe/clear, or whether they will bump into something.
 - help, yes, no (answers to a question we asked), unknown (chatter, unclear, not a request).
 Never invent places or ids. If unsure use "unknown" with low confidence."""

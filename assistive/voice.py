@@ -51,7 +51,7 @@ class VoiceBackend:
             self.state = "ready"
             self.error = None
         except Exception as exc:                          # noqa: BLE001
-            traceback.print_exc()
+            print(f"[VOICE] offline Vosk fallback unavailable: {type(exc).__name__}")
             self.state = "unavailable"
             self.error = f"{type(exc).__name__}: {exc}"[:300]
 

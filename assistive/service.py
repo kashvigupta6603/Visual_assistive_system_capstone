@@ -58,13 +58,17 @@ from navigation.models import Instruction
 from navigation.planner.dijkstra import DijkstraPlanner
 from navigation.planner.graph_loader import GraphLoader, resolve_path
 from assistive.scene_describer import SceneDescriber, lang_of
+from assistive.faces import FaceService, clean_name, describe_people
+from assistive.ocr_match import match_places
 
 class FrameError(ValueError):
     """The submitted frame could not be decoded."""
 
 
 _HAZARD_WORDS = ("slippery", "handrail", "wet", "careful", "caution", "warning")
-
+_RELATION_WORDS = {"friend", "brother", "sister", "mother", "father", "mom", "dad", "person",
+                   "ਦੋਸਤ", "ਸਹੇਲੀ", "ਯਾਰ", "ਭਰਾ", "ਭੈਣ", "ਮਾਂ", "ਪਿਤਾ", "ਬੰਦਾ", "ਕੁੜੀ", "ਮੁੰਡਾ",
+                   "दोस्त", "भाई", "बहन", "माँ", "पिता"}
 _FLOOR_NAMES = {0: "ground floor", 1: "first floor", 2: "second floor", 3: "third floor"}
 
 
@@ -134,6 +138,9 @@ class AssistiveSystem:
         self.llm = LLMIntent()
         self.describer = SceneDescriber(self.llm)
         self._tls = threading.local()          # per-request scratch (description made outside the lock)
+        self.faces = FaceService(clock=clock)
+        self._pending_enroll: dict | None = None
+        self._latest_frame_t = -1e9        
         for _n in self.graph.nodes.values():
             self.context.register_place(
                 _n.id, _n.name, list(getattr(_n, "aliases", [])), _n.floor, _n.node_type)
@@ -330,6 +337,7 @@ class AssistiveSystem:
             self._frame_id += 1
             mark = self._seq
             self._latest_frame = frame
+            self._latest_frame_t = self._clock()            
             self._latest_tags = observations
 
             known = sorted(
@@ -342,7 +350,10 @@ class AssistiveSystem:
 
             if known:
                 self._apply_tags([o.tag_id for o in known], source="camera")
-
+            if self.faces.enrolling:
+                fe = self.faces.feed(frame)
+                if fe:
+                    self._say(fe["message"], "normal", "status")
             warnings = []
             if fresh:
                 _st = self.localization.status().state
@@ -504,7 +515,9 @@ class AssistiveSystem:
     def handle_command(self, text: str, source: str = "text") -> dict:
         parsed = self.router.parse(text)
         llm = self._llm_for(parsed)            # network call: done OUTSIDE the lock
-        self._prepare_scene(parsed, llm)        
+        self._prepare_scene(parsed, llm)   
+        self._prepare_faces(parsed, llm)     
+        self._prepare_ocr(parsed, llm)                
         with self._lock:
             self.tick()
             mark = self._seq
@@ -543,7 +556,7 @@ class AssistiveSystem:
             return self._choose(p.choice or "")
         if p.intent == "navigate":
             return self.navigate_text(p.destination or "")
-        if p.intent == "scene":
+        if p.intent == "scene" and not llm:
             return self._scene(p.scene)
         if p.intent == "safety":
             return self.safety_answer()
@@ -683,16 +696,17 @@ class AssistiveSystem:
             m = getattr(d, "distance_m", None)
             objs.append({"label": d.label, "position": d.position, "distance": d.distance,
                          "metres": round(m, 1) if isinstance(m, (int, float)) else None})
-        return {"objects": objs, "text": getattr(perc, "scene_text", "") or "",
+        txt = getattr(perc, "scene_text", "") or ""
+        return {"objects": objs, "text": txt, "text_not_checked": not txt,
                 "people": list(getattr(perc, "faces", []) or [])}
 
     def _prepare_scene(self, parsed: ParsedCommand, llm: dict | None) -> None:
         """Phrase the scene answer with the model OUTSIDE the lock; _scene() uses it if present."""
         self._tls.scene_text = None
-        d = parsed.scene if parsed.intent == "scene" else (
-            self._scene_dict_from_llm(llm, parsed.raw) if llm and llm.get("intent") == "scene" else None)
+        d = self._effective_scene(parsed, llm)
         describer = getattr(self, "describer", None)
-        if not d or describer is None or not describer.available or not self.perception.available:
+        if (not d or d["intent"] in ("face_query", "text_read") or describer is None
+                or not describer.available or not self.perception.available):
             return
         perc = self._perception
         if perc is None or self._clock() - self._perception_at > 5.0:
@@ -703,6 +717,120 @@ class AssistiveSystem:
         print(f"[SCENE] {parsed.raw!r} -> {text!r} | err={describer.last_error}")
         self._tls.scene_text = text
 
+    def _prepare_faces(self, parsed: ParsedCommand, llm: dict | None) -> None:
+        """On-demand recognition, done OUTSIDE the lock; the answer is picked up by _scene/_face_result."""
+        d = self._effective_scene(parsed, llm)
+        if not d or d["intent"] != "face_query":
+            return
+        self._tls.scene_text = None
+        if self._clock() - self._latest_frame_t > 3.0:
+            self._tls.scene_text = "I have no recent camera image. Please turn the camera on."
+            return
+        people = self.faces.identify(self._latest_frame)
+        if people is None:
+            return
+        text = describe_people(people)
+        lang = (llm or {}).get("language") or lang_of(parsed.raw)
+        dsc = getattr(self, "describer", None)
+        if people and lang != "en" and dsc is not None and dsc.available:
+            facts = {"objects": [], "text": "",
+                     "people": [{"name": p["name"], "position": p["position"]} for p in people]}
+            text = dsc.describe(parsed.raw, "face_query", None, facts, lang) or text
+        self._tls.scene_text = text
+
+    def _face_result(self) -> CommandResult:
+        text = getattr(self._tls, "scene_text", None)
+        self._tls.scene_text = None
+        if text:
+            return CommandResult(True, "face", text)
+        return CommandResult(False, "face", "Face recognition is not available: "
+                             + (self.faces.error or "the face model is not loaded") + ".")
+
+    def _ask_enroll(self, name) -> CommandResult:
+        n = clean_name(name)
+        if n and n.lower() in _RELATION_WORDS:
+            n = None        
+        if not self.faces.available:
+            return CommandResult(False, "remember_face", f"Face memory is not available: {self.faces.error}.")
+        if not n:
+            return CommandResult(False, "remember_face",
+                                 "Please say: remember this person as, and then their name.")
+        self._pending_enroll = {"name": n, "expires": self._clock() + self.cfg.pending_choice_timeout}
+        return CommandResult(
+            True, "remember_face",
+            f"Is {n} aware and happy for me to remember their face? "
+            "I store it only on this device. Say yes or no.", needs_clarification=True)
+
+    def _enroll_answer(self, choice: str) -> CommandResult:
+        pend, self._pending_enroll = self._pending_enroll, None
+        if choice.strip().lower() in {"yes", "yeah", "yep", "ha", "haan", "हाँ"}:
+            if self.faces.start_enroll(pend["name"]):
+                return CommandResult(True, "remember_face",
+                                     f"Okay. Keep {pend['name']} alone in front of the camera and hold still for a few seconds.")
+            return CommandResult(False, "remember_face", "I could not start face memory.")
+        return CommandResult(True, "remember_face", "Okay, I will not save anything.")
+
+    def _forget_faces(self, person) -> CommandResult:
+        p = (person or "").strip()
+        if p.lower() in {"all", "everyone", "everybody", "all faces", "ਸਾਰੇ", "सब"}:
+            n = self.faces.forget_all()
+            return CommandResult(True, "forget_face",
+                                 "I deleted all saved faces." if n else "I had no saved faces.")
+        if not p:
+            return CommandResult(False, "forget_face",
+                                 "Please say the name of the person to forget, or say forget everyone.")
+        ok = self.faces.forget(p)
+        return CommandResult(ok, "forget_face",
+                             f"I deleted the saved face of {p}." if ok else f"I do not have anyone called {p}.")
+
+    def _read_frame_text(self, frame) -> str:
+        try:
+            return self.perception.read_text(frame) or ""
+        except TypeError:
+            return self.perception.read_text() or ""
+        except Exception as exc:                                  # noqa: BLE001
+            print(f"[OCR] failed: {type(exc).__name__}: {exc}")
+            return ""
+
+    def _prepare_ocr(self, parsed: ParsedCommand, llm: dict | None) -> None:
+        """'Read this sign': full-frame OCR on the latest frame, OUTSIDE the lock (a few seconds on CPU)."""
+        d = self._effective_scene(parsed, llm)
+        if not d or d["intent"] != "text_read":
+            return
+        self._tls.scene_text = None
+        if self._clock() - self._latest_frame_t > 3.0:
+            self._tls.scene_text = "I have no recent camera image. Please turn the camera on."
+            return
+        if not self.perception.available:
+            self._tls.scene_text = "Reading text needs the camera analysis, which is off in this mode."
+            return
+        text = self._read_frame_text(self._latest_frame).strip()
+        matches = match_places(text, self.graph.nodes.values())
+        if not text:
+            msg = "I could not read any text. Hold the camera steady, closer to the sign, in good light."
+        else:
+            msg = f"I can read: {text.replace(' | ', ', ')}."
+            if matches:
+                msg += " That matches " + " or ".join(m.name for m in matches[:2]) + " on the map."
+        lang = (llm or {}).get("language") or lang_of(parsed.raw)
+        dsc = getattr(self, "describer", None)
+        if text and lang != "en" and dsc is not None and dsc.available:
+            msg = dsc.describe(parsed.raw, "text_read", None,
+                               {"objects": [], "text": text, "people": []}, lang) or msg
+        print(f"[OCR] {text!r} matches={[m.id for m in matches]}")
+        self._tls.scene_text = msg
+
+    def _effective_scene(self, parsed: ParsedCommand, llm: dict | None) -> dict | None:
+        """The scene question to answer: the model's reading wins; the rules' guess is only the fallback."""
+        if llm:
+            if llm.get("intent") == "scene":
+                return self._scene_dict_from_llm(llm, parsed.raw)
+            if llm.get("intent") == "face":
+                return {"intent": "face_query", "target_object": "unknown", "spatial_context": "none",
+                        "needs_clarification": False, "raw_text": parsed.raw}
+            return None
+        return parsed.scene if parsed.intent == "scene" else None
+    
     def _llm_context(self) -> dict:
         pose = self.localization.current_pose
         ins = self.navigation.current_instruction() if self._navigating() else None
@@ -720,7 +848,7 @@ class AssistiveSystem:
     def _llm_for(self, parsed: ParsedCommand) -> dict | None:
         """Ask the language model only when the fast rules did not understand."""
         llm = getattr(self, "llm", None)
-        if llm is None or not llm.available or parsed.intent != "unknown":
+        if llm is None or not llm.available or parsed.intent not in ("unknown", "scene"):
             return None
         if self.resolver.resolve(parsed.raw, self._current_floor()).status in ("resolved", "ambiguous"):
             return None                       # a plain place name: the resolver handles it
@@ -763,8 +891,12 @@ class AssistiveSystem:
                                  "I could not tell which place you mean. Please say the place name again.")
         if it == "scene":
             return self._scene(self._scene_dict_from_llm(llm, p.raw))
-        if it in ("face", "remember_face"):
-            return CommandResult(False, it, "Face recognition is not set up yet.")
+        if it == "face":
+            return self._face_result()
+        if it == "remember_face":
+            return self._ask_enroll(llm.get("person"))
+        if it == "forget_face":
+            return self._forget_faces(llm.get("person"))
         return CommandResult(False, "unknown",
                              "I did not understand. Try saying take me to the reception.")
     
@@ -784,6 +916,8 @@ class AssistiveSystem:
             needs_clarification=True, candidates=[cand])
 
     def _choose(self, choice: str) -> CommandResult:
+        if self._pending_enroll and not self._pending_choice:
+            return self._enroll_answer(choice)        
         if not self._pending_choice:
             return CommandResult(False, "choose", "There is nothing to choose right now.")
 
@@ -817,11 +951,15 @@ class AssistiveSystem:
     def _expire_pending(self) -> None:
         if self._pending_choice and self._clock() > self._pending_choice["expires"]:
             self._pending_choice = None
+        if self._pending_enroll and self._clock() > self._pending_enroll["expires"]:
+            self._pending_enroll = None
 
     def stop(self) -> CommandResult:
         had = self._navigating() or self._pending_destination or self._pending_choice
         self._pending_destination = None
         self._pending_choice = None
+        self._pending_enroll = None
+        self.faces.cancel()        
         if had:                                                  # CTX (edit 7)
             self.context.on_cancelled()
         if self._navigating():
@@ -952,6 +1090,8 @@ class AssistiveSystem:
         state = self.voice.user_state(pcm, text)
         llm = self._llm_for(parsed)            # outside the lock
         self._prepare_scene(parsed, llm)
+        self._prepare_faces(parsed, llm)   
+        self._prepare_ocr(parsed, llm)             
         with self._lock:
             result = self._dispatch(parsed, llm)
             return self._finish(result, mark, transcript=text, language=lang, user_state=state)

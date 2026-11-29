@@ -11,3 +11,4 @@ venv/
 node_modules/
 /src/models/
 /output/
+src/face/known_faces/
