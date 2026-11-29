@@ -27,11 +27,17 @@ def test_real_sarvam_transcripts(text, intent, dest):
 
 @pytest.mark.parametrize("text", [
     "ਮੇਰੇ ਅੱਗੇ ਕੋਈ ਖੜ੍ਹਾ ਹੈ।", "ਮੈਂ ਇੱਥੇ ਕਿਸੇ ਨੂੰ ਜਾਣਦੀ ਹਾਂ।", "ਅੱਗੇ ਜਾਣਾ safe ਹੈ?",
-    "ਮੈਨੂੰ ਦੱਸ ਅੱਗੋਂ ਕਿੱਥੋਂ ਮੁੜਨਾ?", "ਇੱਥੇ ਕੀ ਹੋਣ ਡਿਆ?", "ਮੇਰੇ ਅੱਗੇ ਕੁਝ ਹੈ।",
+    "ਇੱਥੇ ਕੀ ਹੋਣ ਡਿਆ?", "ਮੇਰੇ ਅੱਗੇ ਕੁਝ ਹੈ।",
 ])
 def test_non_commands_are_never_navigation(text):
     assert R.parse(text).intent not in ("navigate", "stop", "repeat", "where_am_i")
 
+@pytest.mark.parametrize("text", [
+    "ਮੈਂ ਸੱਜੇ ਮੁੜਨਾ ਜਾਂ ਖੱਬੇ?", "ਹੁਣ ਮੈਂ ਸੱਜੇ ਮੁੜਨਾ ਜਾਂ ਖੱਬੇ?", "ਮੈਨੂੰ ਦੱਸ ਅੱਗੋਂ ਕਿੱਥੋਂ ਮੁੜਨਾ?",
+    "ਖੱਬੇ ਜਾਂ ਸੱਜੇ ਮੁੜਾਂ",
+])
+def test_direction_questions_ask_for_current_instruction(text):
+    assert R.parse(text).intent == "repeat"
 
 def test_english_unchanged():
     assert R.parse("take me to lab 3").intent == "navigate"

@@ -687,7 +687,9 @@ class AssistiveSystem:
             return None
         if self.resolver.resolve(parsed.raw, self._current_floor()).status in ("resolved", "ambiguous"):
             return None                       # a plain place name: the resolver handles it
-        return llm.interpret(parsed.raw, self._llm_context())
+        out = llm.interpret(parsed.raw, self._llm_context())
+        print(f"[LLM] {parsed.raw!r} -> {out} | err={llm.last_error} | {llm.last_latency_ms} ms")
+        return out
 
     def _dispatch_llm(self, llm: dict, p: ParsedCommand) -> CommandResult:
         """Map the model's intent onto the existing handlers. Fixed code validates every place."""

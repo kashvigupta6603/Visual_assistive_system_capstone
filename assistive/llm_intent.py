@@ -85,12 +85,23 @@ class LLMIntent:
                   request_options={"timeout_in_seconds": self.timeout_s, "max_retries": 0})
         if self.effort and self.effort != "off":
             kw["reasoning_effort"] = self.effort
+        # a 400 usually means an optional parameter is not accepted: retry without it
+        no_effort = {k: v for k, v in kw.items() if k != "reasoning_effort"}
+        plain = {k: v for k, v in no_effort.items() if k != "response_format"}
+        variants = [kw, no_effort, plain] if "reasoning_effort" in kw else [kw, plain]
+        content = None
         t0 = time.monotonic()
-        try:
-            resp = self._client.chat.completions(**kw)
-            content = resp.choices[0].message.content
-        except Exception as exc:                              # noqa: BLE001
-            self.last_error = f"{type(exc).__name__}: {str(exc)[:150]}"
+        for variant in variants:
+            try:
+                resp = self._client.chat.completions(**variant)
+                content = resp.choices[0].message.content
+                break
+            except Exception as exc:                          # noqa: BLE001
+                body = getattr(exc, "body", None)
+                self.last_error = f"{type(exc).__name__}: {str(body or exc)[:300]}"
+                if getattr(exc, "status_code", None) != 400:
+                    return None
+        if content is None:
             return None
         self.last_latency_ms = round((time.monotonic() - t0) * 1000)
         data = _extract_json(content)

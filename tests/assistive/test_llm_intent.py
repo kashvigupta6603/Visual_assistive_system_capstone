@@ -64,3 +64,36 @@ def test_disabled_without_key_or_by_env():
     assert not LLMIntent(env={}).available
     assert not LLMIntent(env={"SARVAM_API_KEY": "k", "ASSISTIVE_LLM": "0"}).available
     assert LLMIntent(env={}).interpret("x", CTX) is None
+
+def test_retries_without_rejected_optional_params():
+    class BadRequest(Exception):
+        status_code = 400
+        body = {"error": "reasoning_effort not supported"}
+
+    calls = []
+
+    def fn(**kw):
+        calls.append(sorted(kw))
+        if "reasoning_effort" in kw:
+            raise BadRequest("bad")
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(
+            content=json.dumps({"intent": "repeat", "confidence": 0.9})))])
+
+    llm = LLMIntent(client=SimpleNamespace(chat=SimpleNamespace(completions=fn)))
+    assert llm.interpret("x", CTX)["intent"] == "repeat"
+    assert len(calls) == 2 and "reasoning_effort" not in calls[1]
+
+
+def test_non_400_error_is_reported_with_body_and_not_retried():
+    class Boom(Exception):
+        status_code = 403
+        body = "forbidden"
+
+    n = []
+
+    def fn(**kw):
+        n.append(1)
+        raise Boom("x")
+
+    llm = LLMIntent(client=SimpleNamespace(chat=SimpleNamespace(completions=fn)))
+    assert llm.interpret("x", CTX) is None and len(n) == 1 and "forbidden" in llm.last_error
