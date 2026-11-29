@@ -25,7 +25,7 @@ The user speaks Punjabi (Gurmukhi or Latin letters), Hindi, English or a mix. Ou
  "scene_kind": string|null, "person": string|null, "language": "pa"|"hi"|"en", "confidence": 0..1}
 
 intent is exactly one of:
-- navigate: wants to go to / find a place. Set place_id ONLY if the user clearly named one of the listed places (copy the id), and place = the words they used.
+- navigate: wants to go to / find a place. place = the place name the user said, in their own words (set it even if it is NOT in the list). Set place_id ONLY if the user clearly named one of the listed places (copy the id).
 - back: wants to go back to where they started. there: go to the place mentioned earlier. usual: their usual place.
 - stop: stop/cancel navigation. repeat: repeat the instruction, or asks what to do next / which way to turn (left or right).
 - where_am_i: asks their location.

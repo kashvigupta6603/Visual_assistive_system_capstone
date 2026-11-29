@@ -57,7 +57,7 @@ from navigation.localization.status import LocalizationState
 from navigation.models import Instruction
 from navigation.planner.dijkstra import DijkstraPlanner
 from navigation.planner.graph_loader import GraphLoader, resolve_path
-
+from assistive.scene_describer import SceneDescriber, lang_of
 
 class FrameError(ValueError):
     """The submitted frame could not be decoded."""
@@ -132,6 +132,8 @@ class AssistiveSystem:
         # CTX (edit 2): references and memory ("there", "back", "usual")
         self.context = ContextBridge(clock=clock)
         self.llm = LLMIntent()
+        self.describer = SceneDescriber(self.llm)
+        self._tls = threading.local()          # per-request scratch (description made outside the lock)
         for _n in self.graph.nodes.values():
             self.context.register_place(
                 _n.id, _n.name, list(getattr(_n, "aliases", [])), _n.floor, _n.node_type)
@@ -502,6 +504,7 @@ class AssistiveSystem:
     def handle_command(self, text: str, source: str = "text") -> dict:
         parsed = self.router.parse(text)
         llm = self._llm_for(parsed)            # network call: done OUTSIDE the lock
+        self._prepare_scene(parsed, llm)        
         with self._lock:
             self.tick()
             mark = self._seq
@@ -666,6 +669,40 @@ class AssistiveSystem:
             f"{duration}.{floor_note}{stale} {first_text}".strip(),
             data={"destination": dest.id, "route": [n.id for n in route.nodes]},
         )
+
+    def _scene_dict_from_llm(self, llm: dict, raw: str) -> dict:
+        kind = {"description": "scene_description", "presence": "object_presence",
+                "distance": "distance_query", "read_text": "text_read",
+                "people": "face_query"}.get(llm.get("scene_kind") or "description", "scene_description")
+        return {"intent": kind, "target_object": llm.get("object") or "unknown",
+                "spatial_context": "none", "needs_clarification": False, "raw_text": raw}
+
+    def _scene_facts(self, perc) -> dict:
+        objs = []
+        for d in getattr(perc, "detections", []) or []:
+            m = getattr(d, "distance_m", None)
+            objs.append({"label": d.label, "position": d.position, "distance": d.distance,
+                         "metres": round(m, 1) if isinstance(m, (int, float)) else None})
+        return {"objects": objs, "text": getattr(perc, "scene_text", "") or "",
+                "people": list(getattr(perc, "faces", []) or [])}
+
+    def _prepare_scene(self, parsed: ParsedCommand, llm: dict | None) -> None:
+        """Phrase the scene answer with the model OUTSIDE the lock; _scene() uses it if present."""
+        self._tls.scene_text = None
+        d = parsed.scene if parsed.intent == "scene" else (
+            self._scene_dict_from_llm(llm, parsed.raw) if llm and llm.get("intent") == "scene" else None)
+        describer = getattr(self, "describer", None)
+        if not d or describer is None or not describer.available or not self.perception.available:
+            return
+        perc = self._perception
+        if perc is None or self._clock() - self._perception_at > 5.0:
+            return
+        lang = (llm or {}).get("language") or lang_of(parsed.raw)
+        text = describer.describe(parsed.raw, d["intent"], d.get("target_object"),
+                                  self._scene_facts(perc), lang)
+        print(f"[SCENE] {parsed.raw!r} -> {text!r} | err={describer.last_error}")
+        self._tls.scene_text = text
+
     def _llm_context(self) -> dict:
         pose = self.localization.current_pose
         ins = self.navigation.current_instruction() if self._navigating() else None
@@ -725,12 +762,7 @@ class AssistiveSystem:
             return CommandResult(False, "navigate",
                                  "I could not tell which place you mean. Please say the place name again.")
         if it == "scene":
-            kind = {"description": "scene_description", "presence": "object_presence",
-                    "distance": "distance_query", "read_text": "text_read",
-                    "people": "face_query"}.get(llm.get("scene_kind") or "description", "scene_description")
-            return self._scene({"intent": kind, "target_object": llm.get("object") or "unknown",
-                                "spatial_context": "none", "needs_clarification": False,
-                                "raw_text": p.raw})
+            return self._scene(self._scene_dict_from_llm(llm, p.raw))
         if it in ("face", "remember_face"):
             return CommandResult(False, it, "Face recognition is not set up yet.")
         return CommandResult(False, "unknown",
@@ -860,6 +892,10 @@ class AssistiveSystem:
                              "I do not see a close obstacle right now, but the camera can miss things. "
                              + cannot)
     def _scene(self, parsed: dict) -> CommandResult:
+        pre = getattr(self._tls, "scene_text", None)
+        if pre:
+            self._tls.scene_text = None
+            return CommandResult(True, "scene", pre, data={"scene": parsed})        
         perc = self._perception
         age_ok = perc is not None and (self._clock() - self._perception_at) < 5.0
         text = scene_queries.answer(
@@ -915,7 +951,7 @@ class AssistiveSystem:
 
         state = self.voice.user_state(pcm, text)
         llm = self._llm_for(parsed)            # outside the lock
-
+        self._prepare_scene(parsed, llm)
         with self._lock:
             result = self._dispatch(parsed, llm)
             return self._finish(result, mark, transcript=text, language=lang, user_state=state)
