@@ -1,0 +1,7 @@
+class,n,tp,recall,ci_lo,ci_hi,tp_p,pred,status
+chair,7,6,0.8571,0.4869,0.9743,6,7,supported
+people,8,8,1.0,0.6756,1.0,8,11,supported
+bag,8,5,0.625,0.3057,0.8632,5,6,supported
+bed,8,7,0.875,0.5291,0.9776,7,7,supported
+door,7,,,,,,,unsupported_by_COCO
+stairs,8,,,,,,,unsupported_by_COCO

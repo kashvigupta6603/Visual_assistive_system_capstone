@@ -1,0 +1,9 @@
+language,mode,n,cer_mean,cer_median,wer_mean,exact_match,exact_ci95,ms_p50,ms_p95,failed
+Punjabi,codemix,10,0.075,0.047,0.101,4,0.17-0.69,518,542,0
+Punjabi,transcribe,10,0.075,0.047,0.101,4,0.17-0.69,415,503,0
+Hindi,codemix,10,0.051,0.017,0.146,5,0.24-0.76,529,777,0
+Hindi,transcribe,10,0.049,0.01,0.137,5,0.24-0.76,449,511,0
+English,codemix,10,0.064,0.0,0.067,8,0.49-0.94,525,533,0
+English,transcribe,10,0.064,0.0,0.067,8,0.49-0.94,411,507,0
+ALL,codemix,30,0.063,0.0,0.104,17,0.39-0.73,523,777,0
+ALL,transcribe,30,0.063,0.0,0.101,17,0.39-0.73,415,511,0

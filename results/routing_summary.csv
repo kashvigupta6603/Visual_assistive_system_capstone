@@ -1,0 +1,9 @@
+metric,value,wilson95
+pairs,380,
+reachable_in_reference,380,
+route_found,380,0.9900-1.0000
+route_optimal,380,0.9900-1.0000
+route_valid_edges,380,0.9900-1.0000
+ms_mean,0.0387,
+ms_max,0.0656,
+ms_p95,0.059,

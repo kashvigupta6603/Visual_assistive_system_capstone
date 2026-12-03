@@ -1,0 +1,25 @@
+{
+ "pa": {
+  "Careful. person, very close, ahead.": "ਧਿਆਨ ਰੱਖਿਓ। ਬਹੁਤ ਨੇੜੇ, ਅੱਗੇ, ਬੰਦਾ।",
+  "The camera image is blurry. Hold the phone steady.": "Camera image blurry ਹੈ। Phone steady ਰੱਖੋ।",
+  "Listening.": "ਸੁਣ ਰਹੀ ਹਾਂ।",
+  "I have no recent camera image. Please turn the camera on.": "ਮੇਰੇ ਕੋਲ ਕੋਈ recent camera image ਨਹੀਂ ਹੈ। Camera please on ਕਰੋ।",
+  "It is too dark for the camera. Tag detection may fail; try more light.": "Camera ਲਈ ਬਹੁਤ dark ਹੈ। Tag detection fail ਹੋ ਸਕਦਾ ਹੈ; try more light ਕਰੋ।",
+  "Stop. person, very close, ahead.": "ਰੁਕੋ। ਬਹੁਤ ਨੇੜੇ, ਅੱਗੇ, ਬੰਦਾ।",
+  "Careful. person, very close, on your right.": "ਧਿਆਨ ਰੱਖਿਓ। ਤੁਹਾਡੇ right 'ਤੇ, ਇੱਕ ਬਹੁਤ close person।",
+  "Careful. person, very close, on your left.": "ਧਿਆਨ ਰੱਖਿਓ। ਤੁਹਾਡੇ left 'ਤੇ, ਬਹੁਤ close, ਇੱਕ person।",
+  "Stop. person, very close, on your left.": "ਰੁਕੋ। ਤੁਹਾਡੇ left 'ਤੇ, ਬਹੁਤ close, ਇੱਕ person।",
+  "Turn left and walk ahead.": "Left turn ਲਓ ਤੇ ਅੱਗੇ walk ਕਰੋ।",
+  "Stop. person, very close, on your right.": "ਰੁਕੋ। ਤੁਹਾਡੇ right 'ਤੇ, ਇੱਕ ਬਹੁਤ close person।",
+  "Stop. person, close, ahead.": "ਰੁਕੋ। Person, close, ahead।",
+  "Careful. person, close, ahead.": "ਧਿਆਨ ਰੱਖਿਓ। Person, close, ahead।",
+  "There is nothing to choose right now.": "ਹੁਣ choose ਕਰਨ ਲਈ ਕੁਝ ਵੀ ਨਹੀਂ ਹੈ।",
+  "I do not see any face right now.": "ਮੈਂ ਹੁਣ ਕੋਈ face ਨਹੀਂ ਦੇਖ ਰਹੀ।",
+  "Going to CSED Cafe, ground floor. I do not know where you are yet. Point the camera at a nearby tag and I will start.": "CSED Cafe, ground floor 'ਤੇ ਜਾ ਰਹੀ ਹਾਂ। ਮੈਨੂੰ ਅਜੇ ਤੱਕ ਪਤਾ ਨਹੀਂ ਕਿ ਤੁਸੀਂ ਕਿੱਥੇ ਹੋ। Camera ਨੂੰ nearby tag ਵੱਲ point ਕਰੋ, ਤੇ ਮੈਂ start ਕਰ ਦਿਆਂਗੀ।",
+  "I no longer see the obstacle. Continue with care.": "ਮੈਨੂੰ ਹੁਣ obstacle ਨਹੀਂ ਲੱਗਦਾ। Carefully continue ਕਰੋ।",
+  "I do not know where you are yet. Point the camera at a tag.": "ਮੈਨੂੰ ਅਜੇ ਤੱਕ ਪਤਾ ਨਹੀਂ ਕਿ ਤੁਸੀਂ ਕਿੱਥੇ ਹੋ। Camera ਨੂੰ ਕਿਸੇ tag 'ਤੇ point ਕਰੋ।",
+  "Object detection is not running in this mode, so I cannot describe the surroundings. Navigation still works.": "ਇਸ mode ਵਿੱਚ object detection ਨਹੀਂ ਚੱਲ ਰਿਹਾ, ਇਸ ਲਈ ਮੈਂ surroundings describe ਨਹੀਂ ਕਰ ਸਕਦੀ। Navigation ਅਜੇ ਵੀ ਕੰਮ ਕਰਦਾ ਹੈ।",
+  "I did not understand. Try saying take me to the reception.": "ਮੈਂ ਸਮਝਿਆ ਨਹੀਂ। \"Take me to the reception\" ਕਹਿ ਕੇ try ਕਰੋ।",
+  "Stop. cat, very close, ahead.": "ਰੁਕੋ। ਬਿੱਲੀ, ਬਹੁਤ ਨੇੜੇ, ਅੱਗੇ।"
+ }
+}

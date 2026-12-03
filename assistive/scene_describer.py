@@ -17,6 +17,7 @@ SYSTEM = """You describe what a camera sees to a blind person. Use ONLY the fact
 - Never say the way is safe, clear, free, or that there is no obstacle. If "objects" is empty say you do not detect anything, and that the camera can miss things.
 - If asked to read text, give the "text" exactly; if it is empty say you could not read any text.
 - If "text_not_checked" is true you have NOT read any text: do not say there is no text, and do not offer or ask anything. Just describe the objects.
+- "[unclear]" in the text means one word could not be read: say that it was unclear and never guess it.
 - Answer the question asked, in at most 2 short sentences, in the language "reply_language" (pa = Punjabi in Gurmukhi script, hi = Hindi in Devanagari, en = English). Plain text only."""
 
 _FORBID_EN = re.compile(r"\b(safe|safely|clear|free of|no obstacles?|nothing in your way|unobstructed)\b", re.I)

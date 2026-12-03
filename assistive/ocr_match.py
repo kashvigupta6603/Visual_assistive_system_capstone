@@ -48,3 +48,34 @@ def match_places(text: str, nodes, min_ratio: float = 0.88) -> list:
                 if score:
                     found[n.id] = max(found.get(n.id, (0, None))[0], score), n
     return [n for _, n in sorted(found.values(), key=lambda x: -x[0])]
+
+
+
+UNCLEAR = "[unclear]"
+
+
+def suggest_for_unclear(line: str, phrases) -> str | None:
+    """'COMPUTER [unclear] 3' -> 'Computer Lab 3' ONLY if exactly one known phrase fits.
+    One unclear word, same word count, every other word matches (numbers exactly), and the
+    unclear slot is a word (never a number). Otherwise None: the app says it was unclear."""
+    toks = (line or "").split()
+    if toks.count(UNCLEAR) != 1:
+        return None
+    i = toks.index(UNCLEAR)
+    fits = {}
+    for ph in phrases:
+        p = normalize(ph).split()
+        if len(p) != len(toks) or any(c.isdigit() for c in p[i]):
+            continue
+        ok = True
+        for j, (t, q) in enumerate(zip(toks, p)):
+            if j == i:
+                continue
+            t = normalize(t)
+            if any(c.isdigit() for c in q + t):
+                ok = ok and t == q
+            else:
+                ok = ok and SequenceMatcher(None, t, q).ratio() >= 0.8
+        if ok:
+            fits[tuple(p)] = ph
+    return next(iter(fits.values())) if len(fits) == 1 else None

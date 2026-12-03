@@ -22,6 +22,7 @@ body{background:var(--paper);color:var(--ink);font:16px/1.5 var(--font);
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 button,input,select{font:inherit;color:inherit}
+select{background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:6px;min-height:40px;padding:0 8px}
 .skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:var(--panel);padding:8px;z-index:9}
 
 header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 16px;border-bottom:2px solid var(--ink)}
@@ -181,6 +182,12 @@ footer{max-width:1280px;margin:0 auto;padding:4px 16px 24px;color:var(--muted);f
     <h2>Speech</h2>
     <div class="row">
       <label class="inline"><input type="checkbox" id="chkSpeak" checked> Speak aloud</label>
+      <label class="inline">Language <select id="lang" aria-label="Spoken language">
+        <option value="pa" selected>ਪੰਜਾਬੀ Punjabi</option><option value="en">English</option><option value="hi">हिन्दी Hindi</option>
+      </select></label>      
+      <label class="inline">Language <select id="lang" aria-label="Spoken language">
+        <option value="pa" selected>ਪੰਜਾਬੀ Punjabi</option><option value="en">English</option><option value="hi">हिन्दी Hindi</option>
+      </select></label>
       <label class="inline">Speed <input type="range" id="rate" min="0.7" max="1.6" step="0.1" value="1"></label>
       <button class="btn" id="btnTest">Test voice</button>
     </div>
@@ -217,13 +224,51 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 
 /* ------------------------------------------------------------------ speech */
 const Speech = {
-  on() { return $("chkSpeak").checked && "speechSynthesis" in window; },
+  q: Promise.resolve(), gen: 0, audio: null,
+  on() { const c = $("chkSpeak"); return !c || c.checked; },
+  lang() { const l = $("lang"); return l ? l.value : "en"; },
+  rate() { const r = $("rate"); return r ? parseFloat(r.value) || 1 : 1; },
   say(text, urgent) {
     if (!text || !this.on()) return;
-    if (urgent) speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = parseFloat($("rate").value) || 1;
-    speechSynthesis.speak(u);
+    if (urgent) this.stop();
+    const g = this.gen;
+    this.q = this.q.then(() => (g === this.gen ? this._speak(text, g) : null)).catch(() => {});
+  },
+  stop() {
+    this.gen++;
+    this.q = Promise.resolve();
+    if (this.audio) { try { this.audio.pause(); } catch (e) {} this.audio = null; }
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  },
+  async _speak(text, g) {
+    const lang = this.lang();
+    if (lang !== "en") {
+      try {
+        const r = await fetch("/api/tts", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({text, lang})
+        });
+        if (r.ok && g === this.gen) {
+          const url = URL.createObjectURL(await r.blob());
+          await new Promise(res => {
+            const a = new Audio(url);
+            a.playbackRate = this.rate();
+            this.audio = a;
+            a.onended = a.onerror = () => { URL.revokeObjectURL(url); res(); };
+            a.play().catch(res);
+          });
+          return;
+        }
+      } catch (e) {}
+    }
+    if (g !== this.gen || !("speechSynthesis" in window)) return;
+    await new Promise(res => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = this.rate();
+      u.onend = u.onerror = res;
+      window.speechSynthesis.speak(u);
+    });
   }
 };
 
@@ -404,7 +449,7 @@ $("btnMic").onclick = async () => {
       chunks.forEach(c => { f.set(c, o); o += c.length; });
       if (rate !== 16000) { const k = rate / 16000, out = new Float32Array(Math.floor(f.length / k)); for (let i = 0; i < out.length; i++) out[i] = f[Math.floor(i * k)]; f = out; }
       const pcm = new Int16Array(f.length); for (let i = 0; i < f.length; i++) pcm[i] = Math.max(-1, Math.min(1, f[i])) * 32767;
-      const r = await api("/api/voice", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: pcm.buffer });
+      const r = await api("/api/voice?lang=" + $("lang").value, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: pcm.buffer });
       if (r.json?.data?.transcript) $("reply").textContent = `Heard: “${r.json.data.transcript}”. ` + (r.json.message || "");
       else showResult(r.json);
       handleEvents(r.json?.events); refresh();

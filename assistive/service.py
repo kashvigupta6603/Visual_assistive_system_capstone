@@ -43,6 +43,7 @@ from assistive.perception import LitePerception, build_perception
 from assistive.safety import SafetyMonitor
 from assistive.risk import RiskAssessor, STOP
 from assistive.context_bridge import ContextBridge            # CTX (edit 1)
+from assistive.conversation import ConversationMemory
 from assistive.tags import TagDetector
 from assistive.voice import VoiceBackend
 
@@ -60,6 +61,9 @@ from navigation.planner.graph_loader import GraphLoader, resolve_path
 from assistive.scene_describer import SceneDescriber, lang_of
 from assistive.faces import FaceService, clean_name, describe_people
 from assistive.ocr_match import match_places
+from assistive.ocr_match import match_places, suggest_for_unclear
+from src.vqa import ocr_enhance
+from assistive.speech_out import SpeechOut
 
 class FrameError(ValueError):
     """The submitted frame could not be decoded."""
@@ -135,10 +139,14 @@ class AssistiveSystem:
 
         # CTX (edit 2): references and memory ("there", "back", "usual")
         self.context = ContextBridge(clock=clock)
+        self.memory = ConversationMemory()
         self.llm = LLMIntent()
         self.describer = SceneDescriber(self.llm)
         self._tls = threading.local()          # per-request scratch (description made outside the lock)
         self.faces = FaceService(clock=clock)
+        self.speech = SpeechOut()          # translation + Sarvam text-to-speech (cached on disk)        
+        ocr_enhance.set_vocab([w for n in self.graph.nodes.values()
+                               for w in " ".join([n.name, *getattr(n, "aliases", [])]).lower().split()])        
         self._pending_enroll: dict | None = None
         self._latest_frame_t = -1e9        
         for _n in self.graph.nodes.values():
@@ -515,14 +523,29 @@ class AssistiveSystem:
     def handle_command(self, text: str, source: str = "text") -> dict:
         parsed = self.router.parse(text)
         llm = self._llm_for(parsed)            # network call: done OUTSIDE the lock
-        self._prepare_scene(parsed, llm)   
-        self._prepare_faces(parsed, llm)     
-        self._prepare_ocr(parsed, llm)                
+        self._prepare_scene(parsed, llm)
+        self._prepare_faces(parsed, llm)
+        self._prepare_ocr(parsed, llm)
         with self._lock:
             self.tick()
             mark = self._seq
             result = self._dispatch(parsed, llm)
-            return self._finish(result, mark, transcript=text if source != "text" else None)
+            out = self._finish(result, mark, transcript=text if source != "text" else None)
+            self._remember_turn(text, result, llm)
+            return out
+
+    def _remember_turn(self, text, result, llm) -> None:
+        intent = (result.intent or "")
+        ents = {}
+        last = self.context.snapshot().get("last_destination")
+        if last in self.graph.nodes:
+            ents["place"] = self.graph.nodes[last].name
+        if "scene" in intent and result.ok:
+            ents["scene"] = result.message
+        if "face" in intent and result.ok:
+            ents["person"] = result.message
+        lang = (llm or {}).get("language") or "en"
+        self.memory.add_turn(text, intent, result.message, lang, ents)
         
     def _finish(self, result: CommandResult, mark: int, **extra) -> dict:
         self._say(result.message, "normal",
@@ -809,7 +832,14 @@ class AssistiveSystem:
         if not text:
             msg = "I could not read any text. Hold the camera steady, closer to the sign, in good light."
         else:
-            msg = f"I can read: {text.replace(' | ', ', ')}."
+            shown = text.replace(" | ", ", ").replace("[unclear]", "an unclear word")
+            msg = f"I can read: {shown}."
+            phrases = [n.name for n in self.graph.nodes.values()]
+            for line in text.split(" | "):
+                sug = suggest_for_unclear(line, phrases) if "[unclear]" in line else None
+                if sug:
+                    msg += f" One word was unclear. The sign may say {sug}, but I am not sure."
+                    break
             if matches:
                 msg += " That matches " + " or ".join(m.name for m in matches[:2]) + " on the map."
         lang = (llm or {}).get("language") or lang_of(parsed.raw)
@@ -843,6 +873,7 @@ class AssistiveSystem:
             "instruction": ins.text if ins else None,
             "last_destination": self.graph.nodes[last].name if last in self.graph.nodes else None,
             "asking_confirmation": bool(self._pending_choice),
+            "conversation": self.memory.context_for_llm(),
         }
 
     def _llm_for(self, parsed: ParsedCommand) -> dict | None:
@@ -1094,7 +1125,9 @@ class AssistiveSystem:
         self._prepare_ocr(parsed, llm)             
         with self._lock:
             result = self._dispatch(parsed, llm)
-            return self._finish(result, mark, transcript=text, language=lang, user_state=state)
+            out = self._finish(result, mark, transcript=text, language=lang, user_state=state)
+            self._remember_turn(text, result, {"language": lang})
+            return out
 
     # ====================================================================
     # snapshots
@@ -1226,6 +1259,7 @@ class AssistiveSystem:
         with self._lock:
             self.navigation.reset()
             self.risk.reset()                            # clear a stuck STOP
+            self.memory.clear()                          # conversation memory
             self._pending_choice = None
             self._pending_destination = None
             self._pose_source = "none"

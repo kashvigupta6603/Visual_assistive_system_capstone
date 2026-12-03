@@ -33,6 +33,7 @@ from flask import Flask, Response, jsonify, request, send_from_directory
 
 from assistive.config import ROOT, AssistiveConfig
 from assistive.service import AssistiveSystem, FrameError
+import hmac, os
 
 FRONTEND = ROOT / "frontend"
 MAX_VOICE_BYTES = 16000 * 2 * 20          # 20 seconds of audio
@@ -42,6 +43,25 @@ def create_app(system: AssistiveSystem | None = None) -> Flask:
 
     system = system or AssistiveSystem()
     app = Flask(__name__, static_folder=None)
+    @app.before_request
+    def _access_gate():
+        token = os.environ.get("ASSISTIVE_TOKEN", "")
+        if not token:
+            return None
+        sent = request.args.get("key", "") or request.cookies.get("access", "")
+        if not hmac.compare_digest(sent.encode(), token.encode()):
+            return Response("Access denied", status=401)
+        return None
+
+    @app.after_request
+    def _access_cookie(resp):
+        token = os.environ.get("ASSISTIVE_TOKEN", "")
+        key = request.args.get("key", "")
+        if token and key and hmac.compare_digest(key.encode(), token.encode()):
+            resp.set_cookie("access", token, max_age=7 * 86400, httponly=True,
+                            samesite="Lax",
+                            secure=request.headers.get("X-Forwarded-Proto") == "https")
+        return resp
     app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
     app.config["system"] = system
 
@@ -111,6 +131,8 @@ def create_app(system: AssistiveSystem | None = None) -> Flask:
 
     @app.post("/api/voice")
     def voice():
+        system.voice.set_language({"pa": "pa-IN", "hi": "hi-IN", "en": "en-IN"}.get(
+            request.args.get("lang", ""), system.voice.language))        
         data = request.get_data()
         if not data:
             return err("empty_audio", "No audio received.")
@@ -119,6 +141,18 @@ def create_app(system: AssistiveSystem | None = None) -> Flask:
         out = system.handle_voice(data)
         return jsonify(out), (200 if out["ok"] or out["intent"] != "voice_unavailable" else 503)
 
+    @app.post("/api/tts")
+    def tts():
+        body = request.get_json(silent=True) or {}
+        text = str(body.get("text", "")).strip()[:600]
+        lang = str(body.get("lang", "en"))
+        if not text:
+            return err("empty_text", "No text to speak.")
+        r = system.speech.speak(text, lang)
+        if not r.get("ok"):
+            return err(r.get("error", "tts_failed"), str(r.get("detail") or r.get("error")), 503)
+        return Response(r["audio"], mimetype=r["mime"])
+    
     @app.post("/api/navigate")
     def navigate():
         body = request.get_json(silent=True) or {}

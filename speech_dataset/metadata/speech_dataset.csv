@@ -1,0 +1,31 @@
+﻿utterance_id,language,transcript,intent,category,audio_path
+PUN001,Punjabi,ਮੇਰੇ ਆਲੇ-ਦੁਆਲੇ ਕੀ ਕੁਝ ਹੈ?,describe_scene,general_scene,audio/Punjabi/PUN001.wav
+PUN002,Punjabi,ਮੇਰੇ ਸਾਹਮਣੇ ਕਿਹੜੀਆਂ ਚੀਜ਼ਾਂ ਪਈਆਂ ਹਨ?,identify_objects,object_identification,audio/Punjabi/PUN002.wav
+PUN003,Punjabi,ਕੀ ਮੇਰੇ ਰਸਤੇ ਵਿੱਚ ਕੋਈ ਰੁਕਾਵਟ ਹੈ?,detect_hazard,safety,audio/Punjabi/PUN003.wav
+PUN004,Punjabi,ਕੀ ਨੇੜੇ ਕੋਈ ਵਿਅਕਤੀ ਖੜ੍ਹਾ ਹੈ?,detect_person,person_awareness,audio/Punjabi/PUN004.wav
+PUN005,Punjabi,ਉਸ ਵਿਅਕਤੀ ਦੇ ਚਿਹਰੇ ਦੇ ਹਾਵ-ਭਾਵ ਕਿਵੇਂ ਲੱਗ ਰਹੇ ਹਨ?,describe_visible_expression,person_expression,audio/Punjabi/PUN005.wav
+PUN006,Punjabi,ਕੀ ਫਰਸ਼ ਗਿੱਲਾ ਹੈ ਜਾਂ ਸੁੱਕਾ?,assess_floor_condition,safety,audio/Punjabi/PUN006.wav
+PUN007,Punjabi,ਮੇਰੇ ਖੱਬੇ ਪਾਸੇ ਕੀ ਹੈ ਅਤੇ ਸੱਜੇ ਪਾਸੇ ਕੀ ਹੈ?,describe_relative_positions,spatial_understanding,audio/Punjabi/PUN007.wav
+PUN008,Punjabi,ਕੀ ਇੱਥੇ ਕੋਈ ਦਰਵਾਜ਼ਾ ਜਾਂ ਖੁੱਲ੍ਹਾ ਰਸਤਾ ਹੈ?,find_exit_or_doorway,environment_understanding,audio/Punjabi/PUN008.wav
+PUN009,Punjabi,ਮੈਨੂੰ ਨੇੜਲੀ ਖਾਲੀ ਕੁਰਸੀ ਲੱਭਣ ਵਿੱਚ ਮਦਦ ਕਰੋ।,find_object,assistance,audio/Punjabi/PUN009.wav
+PUN010,Punjabi,ਕੀ ਇਹ ਰਸਤਾ ਸੁਰੱਖਿਅਤ ਲੱਗਦਾ ਹੈ ਜਾਂ ਮੈਨੂੰ ਰੁਕਣਾ ਚਾਹੀਦਾ ਹੈ?,evaluate_path_safety,safety,audio/Punjabi/PUN010.wav
+HIN001,Hindi,मेरे आसपास क्या-क्या मौजूद है?,describe_scene,general_scene,audio/Hindi/HIN001.wav
+HIN002,Hindi,मेरे सामने कौन-कौन सी चीज़ें रखी हैं?,identify_objects,object_identification,audio/Hindi/HIN002.wav
+HIN003,Hindi,क्या मेरे रास्ते में कोई बाधा है?,detect_hazard,safety,audio/Hindi/HIN003.wav
+HIN004,Hindi,क्या मेरे पास कोई व्यक्ति खड़ा है?,detect_person,person_awareness,audio/Hindi/HIN004.wav
+HIN005,Hindi,उस व्यक्ति के चेहरे के भाव कैसे दिखाई दे रहे हैं?,describe_visible_expression,person_expression,audio/Hindi/HIN005.wav
+HIN006,Hindi,क्या फर्श गीला है या सूखा?,assess_floor_condition,safety,audio/Hindi/HIN006.wav
+HIN007,Hindi,मेरे बाईं ओर और दाईं ओर क्या है?,describe_relative_positions,spatial_understanding,audio/Hindi/HIN007.wav
+HIN008,Hindi,क्या यहाँ कोई दरवाज़ा या खुला रास्ता दिखाई दे रहा है?,find_exit_or_doorway,environment_understanding,audio/Hindi/HIN008.wav
+HIN009,Hindi,मुझे पास की खाली कुर्सी ढूँढने में मदद करें।,find_object,assistance,audio/Hindi/HIN009.wav
+HIN010,Hindi,क्या यह रास्ता सुरक्षित लग रहा है या मुझे रुकना चाहिए?,evaluate_path_safety,safety,audio/Hindi/HIN010.wav
+ENG001,English,What is around me right now?,describe_scene,general_scene,audio/English/ENG001.wav
+ENG002,English,What objects are placed in front of me?,identify_objects,object_identification,audio/English/ENG002.wav
+ENG003,English,Is there anything blocking my path?,detect_hazard,safety,audio/English/ENG003.wav
+ENG004,English,Is there a person standing nearby?,detect_person,person_awareness,audio/English/ENG004.wav
+ENG005,English,Can you describe the person's visible facial expression?,describe_visible_expression,person_expression,audio/English/ENG005.wav
+ENG006,English,Does the floor look wet or dry?,assess_floor_condition,safety,audio/English/ENG006.wav
+ENG007,English,What is on my left side and what is on my right side?,describe_relative_positions,spatial_understanding,audio/English/ENG007.wav
+ENG008,English,Can you see a door or an open passage nearby?,find_exit_or_doorway,environment_understanding,audio/English/ENG008.wav
+ENG009,English,Help me find an empty chair nearby.,find_object,assistance,audio/English/ENG009.wav
+ENG010,English,"Does this path look safe, or should I stop?",evaluate_path_safety,safety,audio/English/ENG010.wav

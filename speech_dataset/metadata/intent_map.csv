@@ -1,0 +1,11 @@
+dataset_intent,expected_family
+describe_scene,scene
+identify_objects,scene
+detect_hazard,safety
+detect_person,scene
+describe_visible_expression,scene
+assess_floor_condition,safety
+describe_relative_positions,scene
+find_exit_or_doorway,scene
+find_object,scene
+evaluate_path_safety,safety

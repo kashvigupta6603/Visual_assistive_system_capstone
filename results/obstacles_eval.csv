@@ -1,0 +1,47 @@
+image,label,coco_found,groups,ms
+img01.jpg,chair,chair,chair,244.7
+img02.jpg,chair,chair potted plant vase,chair,290.3
+img04.jpg,chair,,,263.0
+img05.jpg,chair,chair potted plant,chair,220.1
+img06.jpg,chair,chair,chair,169.7
+img07.jpg,chair,bottle chair potted plant,chair,203.1
+img08.jpg,chair,chair,chair,191.4
+img09.jpg,bag,potted plant vase,,184.7
+img10.jpg,bag,suitcase,bag,117.8
+img11.jpg,bag,,,95.7
+img12.jpg,bag,backpack,bag,105.7
+img13.jpg,bag,suitcase umbrella,bag,69.4
+img14.jpg,bag,suitcase,bag,56.1
+img15.jpg,bag,backpack book handbag person,bag people,91.6
+img16.jpg,bag,,,61.3
+img17.jpg,people,person,people,86.6
+img18.jpg,people,person,people,74.9
+img19.jpg,people,person,people,103.5
+img20.jpg,people,person,people,110.1
+img21.jpg,people,person,people,70.9
+img22.jpg,people,person,people,98.4
+img23.jpg,people,person,people,90.2
+img24.jpg,people,person,people,68.3
+img25.jpg,door,bus person,people,154.6
+img26.jpg,door,potted plant vase,,63.1
+img27.jpg,door,,,61.1
+img28.jpg,door,,,62.8
+img30.jpg,door,,,66.0
+img31.jpg,door,,,58.2
+img32.jpg,door,,,86.0
+img33.jpg,bed,bed,bed,79.2
+img34.jpg,bed,couch,,61.8
+img35.jpg,bed,bed,bed,64.2
+img36.jpg,bed,bed chair person,bed chair people,61.0
+img37.jpg,bed,bed,bed,54.6
+img38.jpg,bed,bed couch,bed,53.6
+img39.jpg,bed,bed,bed,102.1
+img40.jpg,bed,backpack bed cell phone,bag bed,65.5
+img41.jpg,stairs,,,62.8
+img42.jpg,stairs,,,66.7
+img43.jpg,stairs,,,79.4
+img44.jpg,stairs,,,69.5
+img45.jpg,stairs,,,75.0
+img46.jpg,stairs,,,64.2
+img47.jpg,stairs,potted plant,,67.0
+img48.jpg,stairs,refrigerator,,63.4

@@ -327,40 +327,12 @@ class OCRReader:
 
         return self._confirmed_text
 
-    def read_full_frame(self, frame: np.ndarray, min_confidence: float = 0.5, max_side: int = 1280):
-        """
-        Read ALL text in the frame (door plates, room numbers, notices).
-
-        Use this on demand (e.g. when the user says "read this"); it takes seconds on a CPU.
-        The region-based ``extract_text`` can only read inside a few COCO classes (book,
-        laptop, tv, ...) and therefore never sees signs.
-
-        Returns a list of {"text", "confidence", "box": [x1, y1, x2, y2] normalised}, best first.
-        """
-        h, w = frame.shape[:2]
-        scale = 1.0
-        if max(h, w) > max_side:
-            scale = max_side / float(max(h, w))
-            frame = cv2.resize(frame, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
-        fh, fw = frame.shape[:2]
-
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        gray = self._clahe.apply(gray)
-
-        items = []
-        for box, text, conf in self.reader.readtext(gray):
-            text = self._clean_text(text)
-            if not text or len(text) < self.min_text_len or float(conf) < min_confidence:
-                continue
-            xs = [p[0] for p in box]
-            ys = [p[1] for p in box]
-            items.append({
-                "text": text,
-                "confidence": round(float(conf), 2),
-                "box": [max(0.0, min(xs) / fw), max(0.0, min(ys) / fh), min(1.0, max(xs) / fw), min(1.0, max(ys) / fh)],
-            })
-        items.sort(key=lambda i: -i["confidence"])
-        return items
+    def read_full_frame(self, frame: np.ndarray, min_confidence: float = 0.5, max_side: int = 1600):
+        """Read ALL text (door plates, notices). Slow on CPU: use on demand. Returns reading-order lines:
+        [{"text", "confidence", "box"}]; unreadable words appear as "[unclear]", never as guesses."""
+        from src.vqa.ocr_enhance import read_enhanced
+        return read_enhanced(self.reader, frame, keep=min_confidence, max_side=max_side, clahe=self._clahe)
+        
 
     # ------------------------------------------------------------------
     # Internals

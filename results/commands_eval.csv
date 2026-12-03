@@ -1,0 +1,31 @@
+id,language,text,dataset_intent,expected,rules,model,hybrid,model_raw,scene_kind
+PUN001,Punjabi,ਮੇਰੇ ਆਲੇ-ਦੁਆਲੇ ਕੀ ਕੁਝ ਹੈ?,describe_scene,scene,scene,scene,scene,scene,presence
+PUN002,Punjabi,ਮੇਰੇ ਸਾਹਮਣੇ ਕਿਹੜੀਆਂ ਚੀਜ਼ਾਂ ਪਈਆਂ ਹਨ?,identify_objects,scene,unknown,scene,scene,scene,presence
+PUN003,Punjabi,ਕੀ ਮੇਰੇ ਰਸਤੇ ਵਿੱਚ ਕੋਈ ਰੁਕਾਵਟ ਹੈ?,detect_hazard,safety,unknown,safety,safety,safety,
+PUN004,Punjabi,ਕੀ ਨੇੜੇ ਕੋਈ ਵਿਅਕਤੀ ਖੜ੍ਹਾ ਹੈ?,detect_person,scene,scene,scene,scene,scene,people
+PUN005,Punjabi,ਉਸ ਵਿਅਕਤੀ ਦੇ ਚਿਹਰੇ ਦੇ ਹਾਵ-ਭਾਵ ਕਿਵੇਂ ਲੱਗ ਰਹੇ ਹਨ?,describe_visible_expression,scene,unknown,scene,scene,face,
+PUN006,Punjabi,ਕੀ ਫਰਸ਼ ਗਿੱਲਾ ਹੈ ਜਾਂ ਸੁੱਕਾ?,assess_floor_condition,safety,unknown,safety,safety,safety,
+PUN007,Punjabi,ਮੇਰੇ ਖੱਬੇ ਪਾਸੇ ਕੀ ਹੈ ਅਤੇ ਸੱਜੇ ਪਾਸੇ ਕੀ ਹੈ?,describe_relative_positions,scene,unknown,scene,scene,scene,presence
+PUN008,Punjabi,ਕੀ ਇੱਥੇ ਕੋਈ ਦਰਵਾਜ਼ਾ ਜਾਂ ਖੁੱਲ੍ਹਾ ਰਸਤਾ ਹੈ?,find_exit_or_doorway,scene,unknown,scene,scene,scene,presence
+PUN009,Punjabi,ਮੈਨੂੰ ਨੇੜਲੀ ਖਾਲੀ ਕੁਰਸੀ ਲੱਭਣ ਵਿੱਚ ਮਦਦ ਕਰੋ।,find_object,scene,scene,navigate,navigate,navigate,presence
+PUN010,Punjabi,ਕੀ ਇਹ ਰਸਤਾ ਸੁਰੱਖਿਅਤ ਲੱਗਦਾ ਹੈ ਜਾਂ ਮੈਨੂੰ ਰੁਕਣਾ ਚਾਹੀਦਾ ਹੈ?,evaluate_path_safety,safety,safety,safety,safety,safety,
+HIN001,Hindi,मेरे आसपास क्या-क्या मौजूद है?,describe_scene,scene,unknown,scene,scene,scene,presence
+HIN002,Hindi,मेरे सामने कौन-कौन सी चीज़ें रखी हैं?,identify_objects,scene,scene,scene,scene,scene,presence
+HIN003,Hindi,क्या मेरे रास्ते में कोई बाधा है?,detect_hazard,safety,unknown,safety,safety,safety,
+HIN004,Hindi,क्या मेरे पास कोई व्यक्ति खड़ा है?,detect_person,scene,unknown,unknown,unknown,,
+HIN005,Hindi,उस व्यक्ति के चेहरे के भाव कैसे दिखाई दे रहे हैं?,describe_visible_expression,scene,unknown,scene,scene,face,
+HIN006,Hindi,क्या फर्श गीला है या सूखा?,assess_floor_condition,safety,unknown,scene,scene,scene,presence
+HIN007,Hindi,मेरे बाईं ओर और दाईं ओर क्या है?,describe_relative_positions,scene,unknown,scene,scene,scene,presence
+HIN008,Hindi,क्या यहाँ कोई दरवाज़ा या खुला रास्ता दिखाई दे रहा है?,find_exit_or_doorway,scene,unknown,scene,scene,scene,presence
+HIN009,Hindi,मुझे पास की खाली कुर्सी ढूँढने में मदद करें।,find_object,scene,unknown,navigate,navigate,navigate,
+HIN010,Hindi,क्या यह रास्ता सुरक्षित लग रहा है या मुझे रुकना चाहिए?,evaluate_path_safety,safety,unknown,safety,safety,safety,
+ENG001,English,What is around me right now?,describe_scene,scene,scene,scene,scene,scene,presence
+ENG002,English,What objects are placed in front of me?,identify_objects,scene,scene,scene,scene,scene,presence
+ENG003,English,Is there anything blocking my path?,detect_hazard,safety,scene,safety,safety,safety,
+ENG004,English,Is there a person standing nearby?,detect_person,scene,scene,scene,scene,scene,presence
+ENG005,English,Can you describe the person's visible facial expression?,describe_visible_expression,scene,scene,scene,scene,scene,presence
+ENG006,English,Does the floor look wet or dry?,assess_floor_condition,safety,unknown,scene,scene,scene,presence
+ENG007,English,What is on my left side and what is on my right side?,describe_relative_positions,scene,scene,scene,scene,scene,presence
+ENG008,English,Can you see a door or an open passage nearby?,find_exit_or_doorway,scene,scene,scene,scene,scene,presence
+ENG009,English,Help me find an empty chair nearby.,find_object,scene,control,scene,control,scene,presence
+ENG010,English,"Does this path look safe, or should I stop?",evaluate_path_safety,safety,unknown,safety,safety,safety,

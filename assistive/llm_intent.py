@@ -34,7 +34,9 @@ intent is exactly one of:
 - safety: asks whether it is safe/clear, or whether they will bump into something.
 - help, yes, no (answers to a question we asked), unknown (chatter, unclear, not a request).
 Never invent places or ids. If unsure use "unknown" with low confidence."""
-
+SYSTEM += ("\nThe context may hold a 'conversation' text with recent turns. Use it ONLY to "
+           "resolve references (it, that, there, him, her, again, what about). Never take facts "
+           "about the surroundings from it, and never invent a place_id from it.")
 
 def _extract_json(text: str):
     text = (text or "").strip()
