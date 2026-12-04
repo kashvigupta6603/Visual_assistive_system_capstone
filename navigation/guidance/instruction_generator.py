@@ -11,6 +11,7 @@ from navigation.models import Instruction
 from navigation.models import Route
 from navigation.models import EdgeType
 from navigation.planner.graph_utils import GraphUtils
+from navigation.guidance.corridor_text import corridor_text
 
 from navigation.guidance.direction import (
     Direction,
@@ -82,7 +83,10 @@ class InstructionGenerator:
                 current.floor,
                 next_node.floor,
             )
-
+            alt = corridor_text(previous, current, next_node, distance)
+            if alt:
+                text = alt
+                
             instructions.append(
 
                 Instruction(

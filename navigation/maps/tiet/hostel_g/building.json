@@ -1,0 +1,37 @@
+{
+  "building": {
+    "id": "hostel_g",
+    "name": "Hostel G",
+    "short_name": "Hostel G",
+    "campus": "TIET",
+    "country": "India",
+    "type": "hostel",
+    "floors": [
+      {
+        "id": 2,
+        "name": "Second Floor",
+        "file": "floor2.json"
+      }
+    ],
+    "default_floor": 2,
+    "main_entrance": "a_stairs",
+    "vertical_connections": [],
+    "navigation": {
+      "default_algorithm": "dijkstra",
+      "supports_multifloor": false,
+      "supports_rerouting": true,
+      "supports_landmarks": true,
+      "supports_context_messages": true
+    },
+    "accessibility": {
+      "wheelchair_accessible": false,
+      "has_elevator": false,
+      "has_stairs": true
+    },
+    "metadata": {
+      "version": "0.2.0",
+      "author": "Team 2",
+      "description": "Hostel G floor 2, A wing only. Measurements approximate."
+    }
+  }
+}

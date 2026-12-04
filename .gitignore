@@ -12,3 +12,7 @@ node_modules/
 /src/models/
 /output/
 src/face/known_faces/
+data/speech_cache/
+recordings/
+results/tts/
+.venv_unused/

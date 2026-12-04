@@ -135,7 +135,7 @@ class AssistiveSystem:
         self.voice = voice or VoiceBackend(self.cfg)
         self.router = CommandRouter()
         self.safety = SafetyMonitor(self.cfg, clock=clock)
-        self.risk = RiskAssessor(clock=clock)
+        self.risk = RiskAssessor(clock=clock, caution_at=0.40, min_conf=0.55, min_height=0.30)
 
         # CTX (edit 2): references and memory ("there", "back", "usual")
         self.context = ContextBridge(clock=clock)
@@ -586,7 +586,8 @@ class AssistiveSystem:
         # Not a recognised command: it may be a bare place name ("lab 1")
         # or an answer to a pending "which one?".
         if self._pending_choice:
-            picked = self._match_pending_by_name(p.raw)
+            picked = (self._match_pending_by_name(p.raw)
+                      or self._match_pending_by_floor(p.raw))
             if picked:
                 return self._begin_navigation(picked)
 
@@ -979,6 +980,34 @@ class AssistiveSystem:
             return res.node_id
         return None
 
+    _FLOOR0 = {"0", "zero", "ground", "ਜ਼ੀਰੋ", "ਜ਼ੀਰੋ", "ਗਰਾਊਂਡ", "ਗਰਾਉਂਡ",
+               "ज़ीरो", "जीरो", "ग्राउंड", "ग्राउन्ड", "ਸਿਫਰ", "शून्य", "०", "੦"}
+    _FLOOR1 = {"1", "upper", "ਉੱਪਰ", "ऊपर", "१", "੧"}
+    _FLOOR1_WITH_WORD = {"first", "one", "ਪਹਿਲੀ", "ਪਹਿਲਾ", "ਇੱਕ", "ਇੱਕ", "एक", "पहली", "पहला"}
+    _FLOOR_WORDS = {"floor", "level", "ਫਲੋਰ", "ਮੰਜ਼ਿਲ", "ਮੰਜ਼ਿਲ", "फ्लोर", "मंज़िल", "मंजिल"}
+
+    def _match_pending_by_floor(self, raw: str) -> str | None:
+        """Pick among the OFFERED candidates by floor ("floor 0", "ground", "upper")."""
+        import re
+        if not self._pending_choice:
+            return None
+        toks = {t for t in re.split(r"[\s,.!?।:;]+", (raw or "").strip().lower()) if t}
+        has_floor_word = bool(toks & self._FLOOR_WORDS)
+        want = None
+        if toks & self._FLOOR0:
+            want = 0
+        elif toks & self._FLOOR1 or (has_floor_word and toks & self._FLOOR1_WITH_WORD):
+            want = 1
+        if want is None:
+            return None
+        hits = []
+        for c in self._pending_choice["candidates"]:
+            node = self.graph.nodes.get(c["node_id"])
+            fl = c.get("floor", getattr(node, "floor", None))
+            if fl == want:
+                hits.append(c["node_id"])
+        return hits[0] if len(hits) == 1 else None   # only an unambiguous match
+    
     def _expire_pending(self) -> None:
         if self._pending_choice and self._clock() > self._pending_choice["expires"]:
             self._pending_choice = None

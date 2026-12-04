@@ -1,0 +1,80 @@
+{
+  "family": "tag36h11",
+  "tags": [
+    {
+      "id": 101,
+      "node": "a_mirror305",
+      "floor": 2
+    },
+    {
+      "id": 102,
+      "node": "a_stairs",
+      "floor": 2
+    },
+    {
+      "id": 103,
+      "node": "a_p01",
+      "floor": 2
+    },
+    {
+      "id": 104,
+      "node": "a_p02",
+      "floor": 2
+    },
+    {
+      "id": 105,
+      "node": "a_p03",
+      "floor": 2
+    },
+    {
+      "id": 106,
+      "node": "a_p04",
+      "floor": 2
+    },
+    {
+      "id": 107,
+      "node": "a_p05",
+      "floor": 2
+    },
+    {
+      "id": 108,
+      "node": "a_p06",
+      "floor": 2
+    },
+    {
+      "id": 109,
+      "node": "a_p07",
+      "floor": 2
+    },
+    {
+      "id": 110,
+      "node": "a_p08",
+      "floor": 2
+    },
+    {
+      "id": 111,
+      "node": "a_p09",
+      "floor": 2
+    },
+    {
+      "id": 112,
+      "node": "a_p10",
+      "floor": 2
+    },
+    {
+      "id": 113,
+      "node": "a_p11",
+      "floor": 2
+    },
+    {
+      "id": 114,
+      "node": "a_p12",
+      "floor": 2
+    },
+    {
+      "id": 115,
+      "node": "a_p13",
+      "floor": 2
+    }
+  ]
+}

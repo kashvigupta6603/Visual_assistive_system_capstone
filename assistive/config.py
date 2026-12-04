@@ -71,6 +71,7 @@ class AssistiveConfig:
         c.campus = _env("CAMPUS", c.campus)
         c.building = _env("BUILDING", c.building)
         c.maps_root = Path(_env("MAPS_ROOT", str(c.maps_root)))
+        c.building = _env("ASSISTIVE_BUILDING", c.building)
         c.mode = _env("MODE", c.mode)
         c.perception_interval = _env("PERCEPTION_INTERVAL", c.perception_interval, float)
         c.use_clip_verifier = _env("USE_CLIP", c.use_clip_verifier, bool)

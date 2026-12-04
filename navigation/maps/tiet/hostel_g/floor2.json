@@ -1,0 +1,628 @@
+{
+  "floor": {
+    "id": 2,
+    "name": "Second Floor",
+    "nodes": [
+      {
+        "id": "a_mirror305",
+        "name": "A-305 Mirror",
+        "type": "corridor",
+        "coordinates": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "accessible": true,
+        "context": [
+          "Mirror on the side wall next to room A-305."
+        ],
+        "landmarks": [
+          "Mirror"
+        ]
+      },
+      {
+        "id": "a_stairs",
+        "name": "A Wing Staircase",
+        "type": "stairs",
+        "coordinates": {
+          "x": 3.35,
+          "y": 2.51
+        },
+        "accessible": false,
+        "context": [
+          "The staircase is on your right. Use the handrail."
+        ],
+        "landmarks": [
+          "Staircase"
+        ]
+      },
+      {
+        "id": "a_p01",
+        "name": "A Wing Pillar 1",
+        "type": "corridor",
+        "coordinates": {
+          "x": 10.46,
+          "y": 0.0
+        },
+        "accessible": true,
+        "context": [
+          "Pillar 1 of the A wing corridor."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_p02",
+        "name": "A Wing Pillar 2",
+        "type": "corridor",
+        "coordinates": {
+          "x": 13.82,
+          "y": 0.0
+        },
+        "accessible": true,
+        "context": [
+          "Pillar 2 of the A wing corridor."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_p03",
+        "name": "A Wing Pillar 3",
+        "type": "corridor",
+        "coordinates": {
+          "x": 17.17,
+          "y": 0.0
+        },
+        "accessible": true,
+        "context": [
+          "Pillar 3 of the A wing corridor."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_p04",
+        "name": "A Wing Pillar 4",
+        "type": "corridor",
+        "coordinates": {
+          "x": 20.52,
+          "y": 0.0
+        },
+        "accessible": true,
+        "context": [
+          "Pillar 4 of the A wing corridor."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_p05",
+        "name": "A Wing Pillar 5",
+        "type": "corridor",
+        "coordinates": {
+          "x": 23.88,
+          "y": 0.0
+        },
+        "accessible": true,
+        "context": [
+          "Pillar 5 of the A wing corridor."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_p06",
+        "name": "A Wing Pillar 6",
+        "type": "corridor",
+        "coordinates": {
+          "x": 27.23,
+          "y": 0.0
+        },
+        "accessible": true,
+        "context": [
+          "Pillar 6 of the A wing corridor."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_p07",
+        "name": "A Wing Pillar 7",
+        "type": "corridor",
+        "coordinates": {
+          "x": 30.58,
+          "y": 0.0
+        },
+        "accessible": true,
+        "context": [
+          "Pillar 7 of the A wing corridor."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_p08",
+        "name": "A Wing Pillar 8",
+        "type": "corridor",
+        "coordinates": {
+          "x": 33.93,
+          "y": 0.0
+        },
+        "accessible": true,
+        "context": [
+          "Pillar 8 of the A wing corridor."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_p09",
+        "name": "A Wing Pillar 9",
+        "type": "corridor",
+        "coordinates": {
+          "x": 37.29,
+          "y": 0.0
+        },
+        "accessible": true,
+        "context": [
+          "Pillar 9 of the A wing corridor."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_p10",
+        "name": "A Wing Pillar 10",
+        "type": "corridor",
+        "coordinates": {
+          "x": 40.64,
+          "y": 0.0
+        },
+        "accessible": true,
+        "context": [
+          "Pillar 10 of the A wing corridor."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_p11",
+        "name": "A Wing Pillar 11",
+        "type": "corridor",
+        "coordinates": {
+          "x": 43.99,
+          "y": 0.0
+        },
+        "accessible": true,
+        "context": [
+          "Pillar 11 of the A wing corridor."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_p12",
+        "name": "A Wing Pillar 12",
+        "type": "corridor",
+        "coordinates": {
+          "x": 47.35,
+          "y": 0.0
+        },
+        "accessible": true,
+        "context": [
+          "Pillar 12 of the A wing corridor."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_p13",
+        "name": "A Wing Pillar 13",
+        "type": "corridor",
+        "coordinates": {
+          "x": 50.7,
+          "y": 0.0
+        },
+        "accessible": true,
+        "context": [
+          "Pillar 13 of the A wing corridor."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_water_cooler",
+        "name": "Water Cooler",
+        "type": "room",
+        "coordinates": {
+          "x": 20.52,
+          "y": -2.29
+        },
+        "accessible": true,
+        "context": [
+          "The water cooler is on your left."
+        ],
+        "landmarks": [
+          "Water Cooler"
+        ]
+      },
+      {
+        "id": "a_washroom",
+        "name": "A Wing Washroom",
+        "type": "room",
+        "coordinates": {
+          "x": 23.88,
+          "y": -2.51
+        },
+        "accessible": true,
+        "context": [
+          "The washroom entrance is on your left, between rooms A-310 and A-311."
+        ],
+        "landmarks": [
+          "Washroom",
+          "Green dustbin"
+        ]
+      },
+      {
+        "id": "a_305",
+        "name": "Room A-305",
+        "type": "room",
+        "coordinates": {
+          "x": -2.03,
+          "y": -2.51
+        },
+        "accessible": true,
+        "context": [
+          "Room A-305 is on your left."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_306",
+        "name": "Room A-306",
+        "type": "room",
+        "coordinates": {
+          "x": 2.77,
+          "y": -2.51
+        },
+        "accessible": true,
+        "context": [
+          "Room A-306 is on your left."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_307",
+        "name": "Room A-307",
+        "type": "room",
+        "coordinates": {
+          "x": 7.57,
+          "y": -2.51
+        },
+        "accessible": true,
+        "context": [
+          "Room A-307 is on your left."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_308",
+        "name": "Room A-308",
+        "type": "room",
+        "coordinates": {
+          "x": 12.37,
+          "y": -2.51
+        },
+        "accessible": true,
+        "context": [
+          "Room A-308 is on your left."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_309",
+        "name": "Room A-309",
+        "type": "room",
+        "coordinates": {
+          "x": 17.17,
+          "y": -2.51
+        },
+        "accessible": true,
+        "context": [
+          "Room A-309 is on your left."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_310",
+        "name": "Room A-310",
+        "type": "room",
+        "coordinates": {
+          "x": 21.97,
+          "y": -2.51
+        },
+        "accessible": true,
+        "context": [
+          "Room A-310 is on your left."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_311",
+        "name": "Room A-311",
+        "type": "room",
+        "coordinates": {
+          "x": 26.77,
+          "y": -2.51
+        },
+        "accessible": true,
+        "context": [
+          "Room A-311 is on your left."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_312",
+        "name": "Room A-312",
+        "type": "room",
+        "coordinates": {
+          "x": 31.57,
+          "y": -2.51
+        },
+        "accessible": true,
+        "context": [
+          "Room A-312 is on your left."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_313",
+        "name": "Room A-313",
+        "type": "room",
+        "coordinates": {
+          "x": 36.37,
+          "y": -2.51
+        },
+        "accessible": true,
+        "context": [
+          "Room A-313 is on your left."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_314",
+        "name": "Room A-314",
+        "type": "room",
+        "coordinates": {
+          "x": 41.17,
+          "y": -2.51
+        },
+        "accessible": true,
+        "context": [
+          "Room A-314 is on your left."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_315",
+        "name": "Room A-315",
+        "type": "room",
+        "coordinates": {
+          "x": 45.97,
+          "y": -2.51
+        },
+        "accessible": true,
+        "context": [
+          "Room A-315 is on your left."
+        ],
+        "landmarks": []
+      },
+      {
+        "id": "a_316",
+        "name": "Room A-316",
+        "type": "room",
+        "coordinates": {
+          "x": 50.77,
+          "y": -2.51
+        },
+        "accessible": true,
+        "context": [
+          "Room A-316 is on your left."
+        ],
+        "landmarks": []
+      }
+    ],
+    "edges": [
+      {
+        "source": "a_mirror305",
+        "destination": "a_p01",
+        "distance": 10.46,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_mirror305",
+        "destination": "a_stairs",
+        "distance": 4.19,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_stairs",
+        "destination": "a_p01",
+        "distance": 7.54,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p01",
+        "destination": "a_p02",
+        "distance": 3.35,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p02",
+        "destination": "a_p03",
+        "distance": 3.35,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p03",
+        "destination": "a_p04",
+        "distance": 3.35,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p04",
+        "destination": "a_p05",
+        "distance": 3.35,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p05",
+        "destination": "a_p06",
+        "distance": 3.35,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p06",
+        "destination": "a_p07",
+        "distance": 3.35,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p07",
+        "destination": "a_p08",
+        "distance": 3.35,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p08",
+        "destination": "a_p09",
+        "distance": 3.35,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p09",
+        "destination": "a_p10",
+        "distance": 3.35,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p10",
+        "destination": "a_p11",
+        "distance": 3.35,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p11",
+        "destination": "a_p12",
+        "distance": 3.35,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p12",
+        "destination": "a_p13",
+        "distance": 3.35,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p04",
+        "destination": "a_water_cooler",
+        "distance": 2.29,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p05",
+        "destination": "a_washroom",
+        "distance": 2.51,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_mirror305",
+        "destination": "a_305",
+        "distance": 3.23,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_mirror305",
+        "destination": "a_306",
+        "distance": 3.74,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p01",
+        "destination": "a_307",
+        "distance": 3.84,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p02",
+        "destination": "a_308",
+        "distance": 2.9,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p03",
+        "destination": "a_309",
+        "distance": 2.51,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p04",
+        "destination": "a_310",
+        "distance": 2.9,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p06",
+        "destination": "a_311",
+        "distance": 2.56,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p07",
+        "destination": "a_312",
+        "distance": 2.7,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p09",
+        "destination": "a_313",
+        "distance": 2.68,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p10",
+        "destination": "a_314",
+        "distance": 2.57,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p12",
+        "destination": "a_315",
+        "distance": 2.86,
+        "type": "corridor",
+        "bidirectional": true
+      },
+      {
+        "source": "a_p13",
+        "destination": "a_316",
+        "distance": 2.52,
+        "type": "corridor",
+        "bidirectional": true
+      }
+    ]
+  }
+}
